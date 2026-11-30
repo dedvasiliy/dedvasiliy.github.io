@@ -6353,6 +6353,29 @@ window.renderDayPlan = function(ct){
  Object.values(data['Готовая']||{}).forEach(v=>{ if(v&&v.name) fasStock[v.name]=(fasStock[v.name]||0)+(parseFloat(v.amount)||0); });
  const wgStock = {};
  Object.values(data.WeightStock||{}).forEach(v=>{ if(v&&v.name) wgStock[v.name]=(wgStock[v.name]||0)+(parseFloat(v.amount)||0); });
+ const wgByK = {}, semiByK = {};
+ Object.values(data.WeightStock||{}).forEach(v=>{ if(v&&v.name){ const k=nz(alias(v.name)); wgByK[k]=(wgByK[k]||0)+(parseFloat(v.amount)||0); } });
+ Object.values(data.Stock_Semi||{}).forEach(v=>{ if(v&&v.name){ const k=nz(alias(v.name)); semiByK[k]=(semiByK[k]||0)+(parseFloat(v.amount)||0); } });
+ // откуда фасовка обычно берёт сырьё для каждой упаковки (по истории 90 дней): ДВ / покупная / полуфабрикат
+ const srcVotes = {};
+ Object.values(data['Фасовка']||{}).forEach(v=>{
+  if(!v || dayOf(v) < fromHist) return;
+  const ins = (v.items||[]).filter(x=>x && x.name);
+  (v.outputItems||[]).forEach(o=>{
+   const pk = pkOf(o && o.name); if(!pk) return;
+   const kb = nz(alias(pk.base));
+   let m = ins.find(x=>nz(alias(x.name))===kb);
+   if(!m && ins.length===1) m = ins[0];
+   if(!m || !m.source) return;
+   (srcVotes[kb] = srcVotes[kb]||{})[m.source] = ((srcVotes[kb]||{})[m.source]||0) + 1;
+  });
+ });
+ const srcFor = kb => {
+  const vt = srcVotes[kb];
+  if(vt){ const s = Object.keys(vt).sort((a,b)=>vt[b]-vt[a])[0]; if(s==='WeightStock'||s==='Stock_Semi'||s==='Stock_DV') return s; }
+  if(wgByK[kb]!==undefined && !(dvStock[kb]>0)) return 'WeightStock';
+  return 'Stock_DV';
+ };
  const rawStock = {};
  Object.values(data.Stock_Raw||{}).forEach(v=>{ if(v&&v.name){ const g=rawGroup(v.name); rawStock[g]=(rawStock[g]||0)+(parseFloat(v.amount)||0); } });
 
@@ -6424,19 +6447,31 @@ window.renderDayPlan = function(ct){
   if(!pk || sold<=0) return;
   const rate = sold/S.period, cover = fasStock[n]/rate;
   if(cover >= S.thr) return;
-  const k = nz(alias(pk.base)), dv = (dvStock[k]||0);
+  const k = nz(alias(pk.base)), src = srcFor(k);
   const needPcs = Math.max(0, rate*S.target - fasStock[n]);
-  const dvPcs = Math.floor(dv/pk.w);
-  const dvTxt = dv<=0 ? '<span style="color:#dc2626">ДВ-крупы нет — сначала цех</span>' : (dvPcs>=needPcs ? `ДВ на складе ${fmt(dv)} кг — хватает` : `<span style="color:#dc2626">ДВ на складе ${fmt(dv)} кг (≈${fmt(dvPcs)} шт), нужно больше</span>`);
+  const needKg = needPcs*pk.w;
+  const lbl = src==='WeightStock' ? 'покупной товар' : (src==='Stock_Semi' ? 'полуфабрикат' : 'ДВ');
+  const have = src==='WeightStock' ? (wgByK[k]||0) : (src==='Stock_Semi' ? (semiByK[k]||0) : (dvStock[k]||0));
+  let dvTxt;
+  if(have<=0) dvTxt = src==='Stock_DV' ? '<span style="color:#dc2626">ДВ-крупы нет — сначала цех</span>' : `<span style="color:#dc2626">${lbl}: на складе нет — ${src==='WeightStock'?'докупить':'сначала сделать'}</span>`;
+  else if(have>=needKg) dvTxt = `${lbl} на складе ${fmt(have)} кг — хватает`;
+  else dvTxt = `<span style="color:#dc2626">${lbl} на складе ${fmt(have)} кг (≈${fmt(Math.floor(have/pk.w))} шт), нужно ≈${fmt(needKg)} кг${src==='WeightStock'?' — докупить':''}</span>`;
   fasList.push({cover, html:row(n, `расфасовать ≈${fmt(needPcs)} шт (на складе ${fmt(fasStock[n])} шт, продают ≈${fmt(rate)} шт/день)<br>${dvTxt}`, dTxt(cover))});
  });
 
  // --- ДОКУПИТЬ ---
  const buy = [];
- Object.keys(salesWg).forEach(n=>{
-  const rate = salesWg[n]/S.period, st = wgStock[n]||0, cover = st/rate;
+ // покупной товар: расход = продажи на вес + продажи упаковками (в кг); запас = на складе + уже расфасовано
+ const buyDem = {}, buyName = {};
+ Object.keys(salesWg).forEach(n=>{ const k=nz(alias(n)); buyDem[k]=(buyDem[k]||0)+salesWg[n]; buyName[k]=buyName[k]||strip(n); });
+ Object.keys(salesFas).forEach(n=>{ const pk=pkOf(n); if(!pk) return; const k=nz(alias(pk.base)); if(srcFor(k)!=='WeightStock') return; buyDem[k]=(buyDem[k]||0)+salesFas[n]*pk.w; buyName[k]=buyName[k]||alias(pk.base); });
+ Object.keys(buyDem).forEach(k=>{
+  const rate = buyDem[k]/S.period; if(!(rate>0)) return;
+  const bulk = wgByK[k]||0; let packed = 0;
+  Object.keys(fasStock).forEach(n=>{ const pk=pkOf(n); if(pk && nz(alias(pk.base))===k) packed += fasStock[n]*pk.w; });
+  const st = bulk + packed, cover = st/rate;
   if(cover >= S.thr) return;
-  buy.push({cover, html:row(n, `покупной товар: докупить ≈${fmt(Math.max(0,rate*S.target-st))} кг (на складе ${fmt(st)} кг, продают ≈${fmt(rate)} кг/день)`, dTxt(cover))});
+  buy.push({cover, html:row(buyName[k], `покупной товар: докупить ≈${fmt(Math.max(0,rate*S.target-st))} кг (на складе ${fmt(bulk)} кг${packed>0?' + расфасовано '+fmt(packed)+' кг':''}, продают ≈${fmt(rate)} кг/день)`, dTxt(cover))});
  });
  Object.keys(rawUse).forEach(g=>{
   const rate = rawUse[g]/S.period, st = rawStock[g]||0, cover = st/rate;
