@@ -8699,6 +8699,38 @@ window.addWSOut = function(type) {
         renderEditWorkshop();
     });
 };
+window.calcShiftSalaryEdit = function(v, rawKg) {
+    // Пересчет зарплаты смены при редактировании (та же логика, что при создании смены)
+    const getDec = t => { const [h,m]=String(t||'00:00').split(':').map(Number); return (h||0)+((m||0)/60); };
+    const d = String(v.date||'').split('T')[0];
+    const wsS = getDec(v.timeStart); let wsE = getDec(v.timeEnd); if (wsE < wsS) wsE += 24;
+    const opClean = String(v.operator||'').trim(), asClean = String(v.assistant||'').trim();
+    const baseAs = asClean.replace(/\s*2$/, ''), targetAsCount = asClean.match(/2$/) ? 2 : 1;
+    let opFound=false, asFound=false, opSal=0, asSal=0;
+    let opProdRate = 75;
+    if (data.Workers) { const w = Object.values(data.Workers).find(w => String(w.name||'').trim() === opClean); if (w && w.prodRate !== undefined) opProdRate = parseFloat(w.prodRate)||0; }
+    const bonus = ((rawKg||0) / 1000) * opProdRate;
+    const seen = {};
+    Object.values(data.Timesheet||{}).forEach(t => {
+        if (t.isPayout || t.date !== d) return;
+        const n = String(t.name||'').trim(); seen[n] = (seen[n]||0) + 1;
+        let wS = getDec(t.start), wE = getDec(t.end); if (wE < wS) wE += 24;
+        const hrs = Math.max(0, Math.min(wsE, wE) - Math.max(wsS, wS) - 0.5);
+        const hRate = parseFloat(t.hourlyRate) || (parseFloat(t.rate||0) / (parseFloat(t.hours)||8));
+        if (!opFound && opClean && opClean !== '-' && n === opClean && seen[n] === 1) { opSal = hrs*hRate + bonus; opFound = true; }
+        if (!asFound && asClean && asClean !== '-' && n === baseAs && seen[n] === targetAsCount) { asSal = hrs*hRate; asFound = true; }
+    });
+    if (!opFound && opClean && opClean !== '-' && data.Workers) {
+        const w = Object.values(data.Workers).find(w => String(w.name||'').trim() === opClean);
+        if (w) { opSal = Math.max(0, (wsE - wsS) - 0.5) * (parseFloat(w.defRate)||0) + bonus; opFound = true; }
+    }
+    if (!asFound && asClean && asClean !== '-' && data.Workers) {
+        const compact = asClean.replace(/\s+/g,'');
+        const w = Object.values(data.Workers).find(w => String(w.name||'').replace(/\s+/g,'') === compact);
+        if (w) { const h = parseFloat(String(prompt('Сколько часов отработал помощник ('+asClean+')?', '0')).replace(',', '.')) || 0; asSal = h*(parseFloat(w.defRate)||0); asFound = true; }
+    }
+    return { found: opFound, sal: opSal + asSal };
+};
 window.saveEditWorkshop = async function() {
     updateWSData();
     const orig = window.curEditWS.orig;
@@ -8876,7 +8908,7 @@ window.saveEditWorkshop = async function() {
             const oLoss = Math.max(0, oTotal - (oRaw + oPack + oLight + oSal - oWaste)); // потеря сырья
 
             const nRaw = oRaw * rawK, nLoss = oLoss * rawK, nPack = oPack * packK;
-            const nLight = oLight * lightK, nSal = oSal, nWaste = oWaste * feedK;
+            const nLight = oLight * lightK, nSal = (() => { const r = window.calcShiftSalaryEdit(newV, newRawW); return r.found ? r.sal : oSal; })(), nWaste = oWaste * feedK;
             const nTotal = nRaw + nPack + nLight + nSal - nWaste + nLoss;
             newCostPerKg = newUseful > 0 ? Math.round((nTotal / newUseful) * 100) / 100 : 0;
 
