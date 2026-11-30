@@ -559,6 +559,7 @@ function renderHome(){
   <div class="dash-item" onclick="setCat('Timesheet')"><span>📅 ТАБЕЛЬ</span></div>
   <div class="dash-item" onclick="setCat('Consolidated')"><span>📊 СВОДНЫЙ</span></div>
   <div class="dash-item" onclick="setCat('DayPlan')"><span>🗓️ ПЛАН НА ДЕНЬ</span></div>
+  <div class="dash-item" onclick="openDocsMenu()"><span>🖨️ ДОКУМЕНТЫ (ТТН / ДЕКЛАРАЦИЯ)</span></div>
     <div class="dash-item" onclick="setCat('Analytics')"><span>📈 АНАЛИТИКА</span></div>
           <div class="dash-item" style="border:2px solid #ca8a04;color:#ca8a04" onclick="setCat('Finances')"><span>💰 ФИНАНСЫ</span></div>
       <div class="dash-item" style="border:2px solid #0f172a;color:#0f172a" onclick="setCat('PrintExport')"><span>🖨️ ЭКСПОРТ</span></div>
@@ -2656,6 +2657,8 @@ window.docPrintFrom=function(elId,landscape){
     setTimeout(()=>window.print(),100);
 };
 window.docInvInfo=function(id){
+    if(!id){const t=new Date(),dd=String(t.getDate()).padStart(2,'0'),mm=t.getMonth(),yy=t.getFullYear();
+        return {blank:true,v:{num:'',client:'',address:''},id:'',dd,mm,yy,dStr:dd+'.'+String(mm+1).padStart(2,'0')+'.'+yy,rows:[0,1,2,3].map(()=>({name:'',orig:'',q:'',un:'',pr:0,sV:0,kg:0,blank:true})),netKg:0,qtySum:'',total:0,vat:0,gross:0,cur:'UAH',isUSD:false};}
     const v=data.ArchInvoices&&data.ArchInvoices[id];if(!v)return null;
     const dt=new Date(v.date),dd=String(dt.getDate()).padStart(2,'0'),mm=dt.getMonth(),yy=dt.getFullYear();
     const isBN=v.priceMode==='bn',cur=v.currency||'UAH',isUSD=(cur==='USD'||cur==='$');
@@ -2703,9 +2706,9 @@ window.ttnBuildHtml=function(f,I){
     p2+='</tr></thead><tbody>';
     // колонки: 1 №, 2 назва, 3 ід.номер, 4 вид, 5 темп, 6 од.вим (в оригинале колонки нумеруются 1..11, колонка "Одиниця"=5)
     f.rows.forEach((r,i)=>{
-        p2+='<tr><td>'+(i+1)+'</td><td style="text-align:left">'+e(r.name)+'</td><td></td><td></td><td></td><td>'+e(r.un)+'</td><td style="text-align:right">'+e(r.q)+'</td><td style="text-align:right">'+window.docFmt(r.pr)+'</td><td style="text-align:right">'+window.docFmt(r.sV)+'</td><td></td><td>'+(i===0?e(f.docsShort):'')+'</td><td style="text-align:right">'+e(r.gt)+'</td></tr>';
+        p2+='<tr><td>'+(i+1)+'</td><td style="text-align:left">'+e(r.name)+'</td><td></td><td></td><td></td><td>'+e(r.un)+'</td><td style="text-align:right">'+e(r.q)+'</td><td style="text-align:right">'+(r.blank?'':window.docFmt(r.pr))+'</td><td style="text-align:right">'+(r.blank?'':window.docFmt(r.sV))+'</td><td></td><td>'+(i===0?e(f.docsShort):'')+'</td><td style="text-align:right">'+e(r.gt)+'</td></tr>';
     });
-    p2+='<tr><td colspan="6" style="text-align:left">Усього:</td><td style="text-align:right">'+e(f.qtySum)+'</td><td></td><td style="text-align:right">'+window.docFmt(I.total)+'</td><td></td><td></td><td style="text-align:right">'+e(f.grossT)+'</td></tr></tbody></table>';
+    p2+='<tr><td colspan="6" style="text-align:left">Усього:</td><td style="text-align:right">'+e(f.qtySum)+'</td><td></td><td style="text-align:right">'+(I.blank?'':window.docFmt(I.total))+'</td><td></td><td></td><td style="text-align:right">'+e(f.grossT)+'</td></tr></tbody></table>';
     p2+='<div class="sg"><div style="text-align:center">Здав (відповідальна особа вантажовідправника)<div class="sl"></div>'+cap('(прізвище (за наявності), власне ім\'я та по батькові (за наявності), посада, підпис)')+'</div><div style="text-align:center">Прийняв (відповідальна особа вантажоодержувача)<div class="sl"></div>'+cap('(прізвище (за наявності), власне ім\'я та по батькові (за наявності), посада, підпис)')+'</div></div>';
     p2+='<div class="tt" style="margin-top:12px">ВАНТАЖНО-РОЗВАНТАЖУВАЛЬНІ ОПЕРАЦІЇ</div><table><thead><tr><th rowspan="2" style="width:20%">Операція</th><th rowspan="2" style="width:14%">Маса брутто, т</th><th colspan="3">Час (год хв)</th><th rowspan="2" style="width:22%">Підпис відповідальної особи</th></tr><tr><th>прибуття</th><th>вибуття</th><th>простою</th></tr><tr><td style="padding:0;font-size:8px">1</td><td style="padding:0;font-size:8px">2</td><td style="padding:0;font-size:8px">3</td><td style="padding:0;font-size:8px">4</td><td style="padding:0;font-size:8px">5</td><td style="padding:0;font-size:8px">6</td></tr></thead><tbody><tr><td style="text-align:left;height:20px">Завантаження</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td style="text-align:left;height:20px">Розвантаження</td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>';
     p2+='<div class="fn">* відомості заповнюються у випадках передбачених Положенням про робочий час і час відпочинку водіїв колісних транспортних засобів, затвердженого наказом Міністерства транспорту та зв’язку України від 07 червня 2010 року № 340.</div><div class="fn">** відомості заповнюються у разі перевезення туш, напівтуш, четвертин, відрубів, шматків м\'яса.</div><div class="fn">*** відомості заповнюються у разі перевезення харчових продуктів, які потребують дотримання температурного режиму.</div></div>';
@@ -2715,11 +2718,11 @@ window.ttnReadForm=function(I){
     const g=id=>{const el=gID(id);return el?el.value:''};
     const f={num:g('tt_num'),d:g('tt_d'),m:g('tt_m'),y:g('tt_y'),place:g('tt_place'),car:g('tt_car'),trailer:g('tt_trailer'),kind:g('tt_kind'),store:g('tt_store'),carrier:g('tt_carrier'),driver:g('tt_driver'),sender:g('tt_sender'),loadPt:g('tt_loadPt'),unloadPt:g('tt_unloadPt'),dimL:g('tt_dimL'),dimW:g('tt_dimW'),dimH:g('tt_dimH'),dimWt:g('tt_dimWt'),docs:g('tt_docs')};
     const rn=g('tt_rcv'),re=g('tt_rcvEdr');f.receiver=rn+(re?', код за ЄДРПОУ '+re:'');
-    const places=parseFloat(String(g('tt_places')).replace(',','.'))||0;f.placesW=window.docIntWords(places);
-    const grossT=parseFloat(String(g('tt_gross')).replace(',','.'))||0;f.grossW=window.docKgWords(grossT*1000);f.grossT=window.docFmt(grossT,3);
-    f.qtySum=I.qtySum;f.sumW=numToWords(I.total,I.cur);
-    f.vatTxt=window.docFmt(I.vat)+(I.isUSD?' $':' грн');
-    f.docsShort='Видаткова накладна № '+I.v.num+' від '+I.dStr;
+    const places=parseFloat(String(g('tt_places')).replace(',','.'))||0;f.placesW=places?window.docIntWords(places):'';
+    const grossT=parseFloat(String(g('tt_gross')).replace(',','.'))||0;f.grossW=grossT?window.docKgWords(grossT*1000):'';f.grossT=grossT?window.docFmt(grossT,3):'';
+    f.qtySum=I.qtySum;f.sumW=I.blank?'':numToWords(I.total,I.cur);
+    f.vatTxt=I.blank?'':window.docFmt(I.vat)+(I.isUSD?' $':' грн');
+    f.docsShort=I.blank?'':'Видаткова накладна № '+I.v.num+' від '+I.dStr;
     const sumNet=I.rows.reduce((a,r)=>a+r.kg,0);
     f.rows=I.rows.map(r=>Object.assign({},r,{gt:sumNet>0?window.docFmt(r.kg/sumNet*grossT,3):''}));
     return f;
@@ -2742,16 +2745,16 @@ window.openTTN=function(id){
     const I=window.docInvInfo(id);if(!I)return;window._ttnI=I;
     const s=window.docLoad('ttnSet',window.ttnDefaults),edr=window.docLoad('ttnEdr',{}),v=I.v;
     const inp=(i,lbl,val,fl)=>'<div style="flex:'+(fl||1)+';min-width:130px"><div style="font-size:10px;font-weight:800;color:#64748b">'+lbl+'</div><input type="text" id="tt_'+i+'" value="'+esc(val)+'" oninput="ttnRefresh()" style="width:100%;box-sizing:border-box;padding:7px;font-size:13px;margin:0"></div>';
-    const places=I.qtySum;
+    const places=I.blank?'':I.qtySum;
     let h='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'
-    +inp('num','№ ТТН','Р'+(v.num||''))+inp('d','День',I.dd,0.4)+inp('m','Місяць',window.docMonthGen[I.mm])+inp('y','Рік',I.yy,0.5)
+    +inp('num','№ ТТН',I.blank?'':'Р'+(v.num||''))+inp('d','День',I.dd,0.4)+inp('m','Місяць',window.docMonthGen[I.mm])+inp('y','Рік',I.yy,0.5)
     +inp('place','Місце складання',s.place)+inp('car','Автомобіль',s.car)+inp('trailer','Причіп',s.trailer)+inp('kind','Вид перевезень',s.kind)
     +inp('store','Де зберігається авто',s.store,2)+inp('carrier','Автомобільний перевізник',s.carrier)+inp('driver','Водій',s.driver)
     +inp('sender','Вантажовідправник',s.sender,2)+inp('rcv','Вантажоодержувач',v.client||'',2)+inp('rcvEdr','ЄДРПОУ одержувача',edr[v.client||'']||'')
     +inp('loadPt','Пункт навантаження',s.loadPt)+inp('unloadPt','Пункт розвантаження',v.address||'')
-    +inp('places','Кількість місць',places)+inp('gross','Маса брутто, т',(I.gross/1000).toFixed(3).replace('.',','))
+    +inp('places','Кількість місць',places)+inp('gross','Маса брутто, т',I.blank?'':(I.gross/1000).toFixed(3).replace('.',','))
     +inp('dimL','Довжина, м',s.dimL,0.5)+inp('dimW','Ширина, м',s.dimW,0.5)+inp('dimH','Висота, м',s.dimH,0.5)+inp('dimWt','Заг. вага, т',s.dimWt,0.5)
-    +inp('docs','Супровідні документи','Видаткова накладна № '+(v.num||'')+' від '+I.dStr,2)
+    +inp('docs','Супровідні документи',I.blank?'':'Видаткова накладна № '+(v.num||'')+' від '+I.dStr,2)
     +'</div>'
     +'<div style="font-size:11px;color:#64748b;margin:4px 0">Нижче предпросмотр. Любой текст в нём можно поправить прямо пальцем/мышкой перед печатью.</div>'
     +'<div style="border:1px solid #cbd5e1;overflow:auto;max-height:46vh;background:#fff"><div id="ttnPrev" contenteditable="true" style="width:1100px;zoom:0.55;background:#fff;color:#000"></div></div>'
@@ -2828,6 +2831,18 @@ window.openDeclaration=function(id){
     +'<button class="btn-main" onclick="docPrintFrom(\'declPrev\',false)" style="margin:10px 0 0;background:#0f172a;width:100%">🖨️ ДРУК ДЕКЛАРАЦІЇ</button>';
     gID('mB').innerHTML=h;gID('mT').innerText='ДЕКЛАРАЦІЯ ПРО ВІДПОВІДНІСТЬ';gID('mdl').style.display='flex';
     window.declRefresh();
+};
+
+/* ---------- Меню «ДОКУМЕНТЫ» (без привязки к накладной или с выбором накладной) ---------- */
+window.openDocsMenu=function(){
+    const list=Object.entries(data.ArchInvoices||{}).map(([id,v])=>({id,v})).sort((a,b)=>String(b.v.date||'').localeCompare(String(a.v.date||''))).slice(0,60);
+    let opts='<option value="">— пустой бланк (заполню сам) —</option>';
+    list.forEach(x=>{const d=String(x.v.date||'').split('T')[0].split('-').reverse().join('.');opts+='<option value="'+esc(x.id)+'">'+esc(d)+' №'+esc(x.v.num||'-')+' — '+esc(x.v.client||'')+'</option>';});
+    gID('mB').innerHTML='<div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px">ЗАПОЛНИТЬ ПО НАКЛАДНОЙ (необязательно)</div>'
+    +'<select id="docInvSel" style="width:100%;padding:8px;font-size:13px;margin:0 0 10px">'+opts+'</select>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn-main" onclick="openTTN(gID(\'docInvSel\').value)" style="margin:0;background:#047857">🚚 ТТН</button><button class="btn-main" onclick="openDeclaration(gID(\'docInvSel\').value)" style="margin:0;background:#7c3aed">📜 ДЕКЛАРАЦИЯ</button></div>'
+    +'<div style="font-size:11px;color:#64748b;margin-top:8px">После открытия любой текст в документе можно править, потом нажать «ДРУК».</div>';
+    gID('mT').innerText='ДОКУМЕНТЫ';gID('mdl').style.display='flex';
 };
 
 window.reprintInv=function(id){
