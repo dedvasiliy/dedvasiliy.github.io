@@ -6401,42 +6401,56 @@ window.renderDayPlan = function(ct){
 
  // --- история цехов (90 дней): кто что делает и из чего ---
  const SHOPS = [['Krup_Report','Крупорушка'],['Vibro_Report','Вибростол'],['ZSHM_Report','ЗШМ']];
- const hist = {}, rawUse = {};
- SHOPS.forEach(([rk, shop])=>{
-  Object.values(data[rk]||{}).forEach(v=>{
-   if(!v) return;
-   const dt = dayOf(v);
-   const raws = []; if(v.rawBase) raws.push(v.rawBase); if(Array.isArray(v.rawAdd)) v.rawAdd.forEach(x=>raws.push(x));
-   let rawTot = 0; raws.forEach(x=>{ rawTot += parseFloat(x&&x.w)||0; });
-   if(dt >= fromSales) raws.forEach(x=>{ const w=parseFloat(x&&x.w)||0; if(w>0&&x.n){ const g=rawGroup(x.n); rawUse[g]=(rawUse[g]||0)+w; } });
-   if(dt < fromHist || rawTot<=0) return;
-   (v.items||[]).forEach(x=>{
-    const nm = x.n||x.name||''; const typ = x.type||'DV';
-    if(!nm || isWaste(nm) || (typ!=='DV' && typ!=='Semi')) return;
-    let w = ((x.q||0)*(x.w||0)) + (x.l||0); if(!w && x.amount) w = parseFloat(x.amount)||0;
-    if(w<=0) return;
-    const k = nz(alias(nm));
-    const h = hist[k] || (hist[k] = {shops:{}, raws:{}, out:0, rawTot:0});
-    h.shops[shop] = (h.shops[shop]||0) + w; h.out += w; h.rawTot += rawTot;
-    raws.forEach(r=>{ const rw=parseFloat(r&&r.w)||0; if(rw>0&&r.n){ const g=rawGroup(r.n); h.raws[g]=(h.raws[g]||0)+rw; } });
+  const hist = {}, rawUse = {};
+  SHOPS.forEach(([rk, shop])=>{
+   Object.values(data[rk]||{}).forEach(v=>{
+    if(!v) return;
+    const dt = dayOf(v);
+    const raws = []; if(v.rawBase) raws.push(v.rawBase); if(Array.isArray(v.rawAdd)) v.rawAdd.forEach(x=>raws.push(x));
+    let rawTot = 0; raws.forEach(x=>{ rawTot += parseFloat(x&&x.w)||0; });
+    // «сырьё» для закупки — только то, что реально лежит на складе сырья (в смене без источника считаем сырьём)
+    if(dt >= fromSales) raws.forEach(x=>{ const w=parseFloat(x&&x.w)||0; if(w>0&&x.n&&(!x.s||x.s==='Stock_Raw')){ const g=rawGroup(x.n); rawUse[g]=(rawUse[g]||0)+w; } });
+    if(dt < fromHist || rawTot<=0) return;
+    // выпуск за смену по продуктам (один продукт может быть несколькими строками — считаем один раз)
+    const loc = {};
+    (v.items||[]).forEach(x=>{
+     const nm = x.n||x.name||''; const typ = x.type||'DV';
+     if(!nm || isWaste(nm) || (typ!=='DV' && typ!=='Semi')) return;
+     let w = ((x.q||0)*(x.w||0)) + (x.l||0); if(!w && x.amount) w = parseFloat(x.amount)||0;
+     if(w<=0) return;
+     const k = nz(alias(nm)); loc[k] = (loc[k]||0) + w;
+    });
+    Object.keys(loc).forEach(k=>{
+     const hh = hist[k] || (hist[k] = {shops:{}, raws:{}, rawSrc:{}, out:0, rawTot:0});
+     hh.shops[shop] = (hh.shops[shop]||0) + loc[k]; hh.out += loc[k]; hh.rawTot += rawTot;
+     raws.forEach(r=>{ const rw=parseFloat(r&&r.w)||0; if(rw>0&&r.n){ const g=rawGroup(r.n); hh.raws[g]=(hh.raws[g]||0)+rw; const sc=r.s||'Stock_Raw'; (hh.rawSrc[g]=hh.rawSrc[g]||{})[sc]=((hh.rawSrc[g]||{})[sc]||0)+rw; } });
+    });
    });
   });
- });
  const top = o => Object.keys(o).sort((a,b)=>o[b]-o[a])[0];
 
- // --- ЦЕХА ---
- const byShop = {};
- Object.keys(prods).forEach(k=>{
-  const o = prods[k], h = hist[k];
-  if(!h || !(o.rate>0) || o.cover >= S.thr) return;
-  const shop = top(h.shops), raw = top(h.raws);
-  const y = Math.min(1, Math.max(0.2, h.out/h.rawTot));
-  const need = Math.max(0, o.rate*S.target - o.avail);
-  const rawNeed = need / y;
-  const rs = rawStock[raw]||0;
-  const rawTxt = rs >= rawNeed ? `сырья «${esc(raw)}» хватает (на складе ${fmt(rs)} кг)` : `<span style="color:#dc2626">сырья «${esc(raw)}» мало: ${fmt(rs)} кг из ≈${fmt(rawNeed)} кг</span>`;
-  (byShop[shop] = byShop[shop]||[]).push({cover:o.cover, html:row(o.name, `сделать ≈${fmt(need)} кг (запас ${fmt(o.avail)} кг, продают ≈${fmt(o.rate)} кг/день)<br>из: ${rawTxt}`, dTxt(o.cover))});
- });
+  // --- ЦЕХА ---
+  const clampY = hh => Math.min(1, Math.max(0.2, hh.out/hh.rawTot));
+  const srcLbl = {Stock_Raw:'сырьё', Stock_Semi:'п/ф', WeightStock:'покупной товар', Stock_DV:'ДВ'};
+  const stockOf = (g, sc) => { const kk = nz(alias(g)); return sc==='Stock_Semi' ? (semiByK[kk]||0) : sc==='WeightStock' ? (wgByK[kk]||0) : sc==='Stock_DV' ? (dvStock[kk]||0) : (rawStock[g]||0); };
+  const rawOf = hh => { const g = top(hh.raws); const sc = top(hh.rawSrc[g]||{Stock_Raw:1}); return {g, sc, have: stockOf(g, sc)}; };
+  const byShop = {};
+  Object.keys(prods).forEach(k=>{
+   const o = prods[k], hh = hist[k];
+   if(!hh || !(o.rate>0) || o.cover >= S.thr) return;
+   const shop = top(hh.shops), r = rawOf(hh);
+   const need = Math.max(0, o.rate*S.target - o.avail);
+   const rawNeed = need / clampY(hh);
+   // если сырьё — полуфабрикат, смотрим, из чего и в каком цехе его делают
+   let up = null; const hu = hist[nz(alias(r.g))];
+   if(r.sc==='Stock_Semi' && hu && hu.rawTot>0){ const r2 = rawOf(hu); up = {g:r2.g, sc:r2.sc, have:r2.have, y:clampY(hu), shop:top(hu.shops)}; }
+   const nm = esc(r.g), lb = srcLbl[r.sc]||'сырьё';
+   let rawTxt;
+   if(r.have >= rawNeed) rawTxt = `${lb} «${nm}» хватает (на складе ${fmt(r.have)} кг)`;
+   else if(up && r.have + up.have*up.y >= rawNeed) rawTxt = `<span style="color:#b45309">${lb} «${nm}» на складе ${fmt(r.have)} кг, нужно ≈${fmt(rawNeed)} кг; ещё есть «${esc(up.g)}» ${fmt(up.have)} кг — сначала переработать (${esc(up.shop)})</span>`;
+   else rawTxt = `<span style="color:#dc2626">${lb} «${nm}» мало: ${fmt(r.have)} кг из ≈${fmt(rawNeed)} кг${up?'; «'+esc(up.g)+'» на складе '+fmt(up.have)+' кг':''}</span>`;
+   (byShop[shop] = byShop[shop]||[]).push({cover:o.cover, html:row(o.name, `сделать ≈${fmt(need)} кг (запас ${fmt(o.avail)} кг, продают ≈${fmt(o.rate)} кг/день)<br>из: ${rawTxt}`, dTxt(o.cover))});
+  });
  let shopHtml = '';
  SHOPS.forEach(([,shop])=>{ const a = byShop[shop]; if(a && a.length) shopHtml += `<div class="dr-sub">${shop}</div>` + a.sort((x,y)=>x.cover-y.cover).map(x=>x.html).join(''); });
 
