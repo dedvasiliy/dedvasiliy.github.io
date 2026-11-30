@@ -558,6 +558,7 @@ function renderHome(){
   <div class="dash-item" onclick="setCat('ProdSub')"><span>🛠️ ПРОИЗВОДСТВО</span></div>
   <div class="dash-item" onclick="setCat('Timesheet')"><span>📅 ТАБЕЛЬ</span></div>
   <div class="dash-item" onclick="setCat('Consolidated')"><span>📊 СВОДНЫЙ</span></div>
+  <div class="dash-item" onclick="setCat('DayPlan')"><span>🗓️ ПЛАН НА ДЕНЬ</span></div>
     <div class="dash-item" onclick="setCat('Analytics')"><span>📈 АНАЛИТИКА</span></div>
           <div class="dash-item" style="border:2px solid #ca8a04;color:#ca8a04" onclick="setCat('Finances')"><span>💰 ФИНАНСЫ</span></div>
       <div class="dash-item" style="border:2px solid #0f172a;color:#0f172a" onclick="setCat('PrintExport')"><span>🖨️ ЭКСПОРТ</span></div>
@@ -568,7 +569,7 @@ function renderHome(){
 }
 
 function goBack() {
- const m={'BnStock':'StockRoot','Finances':'Home','PrintExport':'Home','Analytics':'Home','StockArchive':'Stock_Raw','TsCal':'Timesheet','Timesheet':'Home','StockList':'StockRoot','WeightStock':'StockRoot','Stock_DV':'StockRoot','Stock_Feed':'StockRoot','Stock_Semi':'StockRoot','Stock_Raw':'StockRoot','Invoices':'StockRoot','PackSub':'StockRoot','ArchSubIn':'Invoices','ArchSubOut':'Invoices','InvoicesDate':'ArchSub','InvoicesClient':'ArchSub','Фасовка':'ProdSub','Kruporushka':'ProdSub','ZSHM':'ProdSub','Vibro':'ProdSub','Пленка':'PackSub','Пакеты':'PackSub','Скотч 360 грамм':'PackSub','Мешки':'PackSub','Нитки':'PackSub','Этикетка':'PackSub','Стрейч пленка':'PackSub','Термо лента':'PackSub','ArchPackIn':'PackSub','Consolidated':'Home','PriceList':'StockRoot','PrintSettings':'Home','Contractors':'PrintSettings'};
+ const m={'BnStock':'StockRoot','Finances':'Home','PrintExport':'Home','Analytics':'Home','DayPlan':'Home','StockArchive':'Stock_Raw','TsCal':'Timesheet','Timesheet':'Home','StockList':'StockRoot','WeightStock':'StockRoot','Stock_DV':'StockRoot','Stock_Feed':'StockRoot','Stock_Semi':'StockRoot','Stock_Raw':'StockRoot','Invoices':'StockRoot','PackSub':'StockRoot','ArchSubIn':'Invoices','ArchSubOut':'Invoices','InvoicesDate':'ArchSub','InvoicesClient':'ArchSub','Фасовка':'ProdSub','Kruporushka':'ProdSub','ZSHM':'ProdSub','Vibro':'ProdSub','Пленка':'PackSub','Пакеты':'PackSub','Скотч 360 грамм':'PackSub','Мешки':'PackSub','Нитки':'PackSub','Этикетка':'PackSub','Стрейч пленка':'PackSub','Термо лента':'PackSub','ArchPackIn':'PackSub','Consolidated':'Home','PriceList':'StockRoot','PrintSettings':'Home','Contractors':'PrintSettings'};
  let n=m[cur]||'Home';
  if(cur==='InvoicesDate'||cur==='InvoicesClient')n=archSub==='In'?'ArchSubIn':'ArchSubOut';
  setCat(n);
@@ -654,6 +655,10 @@ else if(c==='Timesheet'){ensureData(['ArchIncoming','ArchInvoices']);const td=ge
      ct.innerHTML='<div class="z-head">ЦЕНТР ПЕЧАТИ И ЭКСПОРТА</div><div id="peList" style="padding-top:20px;text-align:center;font-weight:bold;color:var(--p)">Сбор данных...</div>';
      setTimeout(window.renderPrintExport, 800);
  }
+  else if(c==='DayPlan'){
+   ensureData(['Готовая','Stock_DV','WeightStock','Stock_Raw','Пленка','Пакеты','Этикетка','Скотч 360 грамм','Мешки','Нитки','Стрейч пленка','Термо лента','ArchInvoices','Krup_Report','Vibro_Report','ZSHM_Report']);
+   ct.innerHTML='<div style="text-align:center;padding:20px;font-weight:900;color:var(--p)">Считаю план...</div>';
+  }
   else if(c==='BnStock'){
    ensureData(['ArchIncoming','ArchInvoices']);
    ct.innerHTML=`<div class="z-head">ОСТАТКИ ТОВАРОВ ПО БЕЗНАЛУ</div><div id="bnStockCont" style="padding:5px;">Загрузка...</div>`;
@@ -662,7 +667,7 @@ else if(c==='Timesheet'){ensureData(['ArchIncoming','ArchInvoices']);const td=ge
  loadData();updCorrBtn();updNav()
 }
 
-function loadData(){const c=gID('cnt');if(['Home','StockRoot','Invoices','ArchSubIn','ArchSubOut','ProdSub','PackSub','Timesheet','PrintSettings','Analytics','Finances','PrintExport'].includes(cur))return;
+function loadData(){const c=gID('cnt');if(cur==='DayPlan'){clearTimeout(window._dpT);window._dpT=setTimeout(()=>window.renderDayPlan(gID('cnt')),400);return}if(['Home','StockRoot','Invoices','ArchSubIn','ArchSubOut','ProdSub','PackSub','Timesheet','PrintSettings','Analytics','Finances','PrintExport'].includes(cur))return;
 
  if(cur==='BnStock')rBnStock(gID('bnStockCont'));else if(cur==='Stock_Raw')rRawWH(gID('rawList'));else if(cur==='InvoicesDate')rInvD(c);else if(cur==='InvoicesClient')rInvC(c);else if(cur==='ArchPackIn')rArchPack(c);else if(cur==='Фасовка')rFas(c);else if(['Kruporushka','Vibro','ZSHM'].includes(cur))rWorkshopList(c,{'Kruporushka':'KRUP','Vibro':'VIBRO','ZSHM':'ZSHM'}[cur]);else if(cur==='StockList')rWH(c);else if(cur==='WeightStock')rWgh(c);else if(cur==='Consolidated')rConsolidated(c);else if(cur==='TsCal')renderTsList(c);else if(cur==='PriceList')rPriceList(gID('priceListCont'));else if(cur==='StockArchive')rRawArch(gID('archRawList'));else if(cur==='Contractors')rContractors(gID('contractorsList'));else rGen(c)}
 function rBnStock(c){
@@ -2559,6 +2564,10 @@ window.viewInvoice=function(id){
         <button class="btn-main" onclick="editInvoice('${id}')" style="margin:0;background:#ca8a04;flex:1">✏️ ИЗМЕНИТЬ</button>
         <button class="btn-main" onclick="downloadAsFile('Накладная_${id}')" style="margin:0;background:#2563eb;flex:1">💾 СКАЧАТЬ</button>
         <button class="btn-main" onclick="reprintInv('${id}')" style="margin:0;background:#0f172a;flex:1">🖨️ ДРУК</button>
+    </div>
+    <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;">
+        <button class="btn-main" onclick="openTTN('${id}')" style="margin:0;background:#047857;flex:1">🚚 ТТН</button>
+        <button class="btn-main" onclick="openDeclaration('${id}')" style="margin:0;background:#7c3aed;flex:1">📜 ДЕКЛАРАЦИЯ</button>
     </div></div>`;
     gID('mB').innerHTML=h;gID('mT').innerText='НАКЛАДНА (АРХІВ)';gID('mdl').style.display='flex';
 };
@@ -2623,6 +2632,204 @@ window.reprintIncInv = function() {
     gID('print-view').innerHTML = style + gID('shipPrev').innerHTML;
     setTimeout(() => window.print(), 100);
 };
+/* ===== ТТН (форма 1-ТН) и ДЕКЛАРАЦИЯ О СООТВЕТСТВИИ: печать и правка из архива накладных ===== */
+window.docMonthGen=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+window.docFmt=function(n,d){n=parseFloat(n)||0;const s=Math.abs(n).toFixed(d===undefined?2:d),p=s.split('.');p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ');return (n<0?'-':'')+p.join(',');};
+window.docIntWords=function(n){
+    n=Math.floor(Math.abs(n)||0);if(n===0)return 'нуль';
+    const u=['','одне','два','три','чотири',"п'ять",'шість','сім','вісім',"дев'ять"],uf=['','одна','дві','три','чотири',"п'ять",'шість','сім','вісім',"дев'ять"],
+    t1=['десять','одинадцять','дванадцять','тринадцять','чотирнадцять',"п'ятнадцять",'шістнадцять','сімнадцять','вісімнадцять',"дев'ятнадцять"],
+    t2=['','','двадцять','тридцять','сорок',"п'ятдесят",'шістдесят','сімдесят','вісімдесят',"дев'яносто"],
+    h=['','сто','двісті','триста','чотириста',"п'ятсот",'шістсот','сімсот','вісімсот',"дев'ятсот"];
+    const trio=(x,fem)=>{let r='';const c=Math.floor(x/100),d=Math.floor((x%100)/10),e=x%10;if(c)r+=h[c]+' ';if(d===1)r+=t1[e]+' ';else{if(d>1)r+=t2[d]+' ';if(e)r+=(fem?uf[e]:u[e])+' ';}return r;};
+    const th=Math.floor(n/1000)%1000,rest=n%1000;let r='';
+    if(th){r+=trio(th,true);const d=th%100,l=th%10;r+=(d>=11&&d<=14)?'тисяч ':(l===1?'тисяча ':(l>=2&&l<=4?'тисячі ':'тисяч '));}
+    r+=trio(rest,false);return r.trim().replace(/\s+/g,' ');
+};
+window.docKgWords=function(kg){kg=Math.round(parseFloat(kg)||0);const t=Math.floor(kg/1000),r=kg%1000;let s='';if(t)s+=window.docIntWords(t)+' т';if(r)s+=(s?' ':'')+r+' кг';return s||'0 кг';};
+window.docLoad=function(k,def){try{const s=JSON.parse(localStorage.getItem(k)||'null');if(s&&typeof s==='object')return Object.assign({},def,s);}catch(e){}return Object.assign({},def);};
+window.docSave=function(k,o){try{localStorage.setItem(k,JSON.stringify(o));}catch(e){}};
+window.docPrintFrom=function(elId,landscape){
+    const el=gID(elId);if(!el)return;
+    const st='<style>@media print{@page{size:A4 '+(landscape?'landscape':'portrait')+';margin:'+(landscape?'6mm':'10mm')+'}}</style>';
+    gID('print-view').innerHTML=st+el.innerHTML;
+    setTimeout(()=>window.print(),100);
+};
+window.docInvInfo=function(id){
+    const v=data.ArchInvoices&&data.ArchInvoices[id];if(!v)return null;
+    const dt=new Date(v.date),dd=String(dt.getDate()).padStart(2,'0'),mm=dt.getMonth(),yy=dt.getFullYear();
+    const isBN=v.priceMode==='bn',cur=v.currency||'UAH',isUSD=(cur==='USD'||cur==='$');
+    const rows=[];let netKg=0,qtySum=0,totNoVat=0;
+    (v.items||[]).forEach(it=>{
+        const p=it.split('|'),nm=p[0],q=parseFloat(p[1])||0,un=p[2]||'',price=parseFloat(p[4])||0,sum=parseFloat(p[5])||0;
+        let pr=price,sNo=sum,sV=sum;
+        if(isBN&&!isUSD){pr=Math.round(price/1.2*100)/100;sNo=Math.round(pr*q*100)/100;sV=Math.round(sNo*1.2*100)/100;}
+        let kg=0;if(un==='кг')kg=q;else{const m=nm.match(/\/\s*([0-9]+[.,]?[0-9]*)/);if(m)kg=q*parseFloat(m[1].replace(',','.'));}
+        netKg+=kg;qtySum+=q;totNoVat=Math.round((totNoVat+(isBN&&!isUSD?sNo:sum))*100)/100;
+        rows.push({name:getPrintName(nm),orig:nm,q,un,pr,sV:(isBN&&!isUSD)?sV:sum,kg});
+    });
+    let vat=0,total=parseFloat(v.totalSum||0);
+    if(isBN&&!isUSD){vat=Math.round(totNoVat*0.2*100)/100;total=Math.round((totNoVat+vat)*100)/100;}
+    const gross=(v.loadWeight&&v.loadWeight>0)?v.loadWeight:netKg;
+    return {v,id,dd,mm,yy,dStr:dd+'.'+String(mm+1).padStart(2,'0')+'.'+yy,rows,netKg,qtySum,total,vat,gross,cur,isUSD};
+};
+
+/* ---------- ТТН ---------- */
+window.ttnDefaults={place:'м.Одеса',car:'Iвеко ВН 1914 ЕХ',trailer:'1',kind:'Автомобільні',store:'м.Одеса, вул.Косовського 2/1',carrier:'ПП "Дід Василь"',driver:'Максименко В.В. ВХР 661659',sender:'Приватне підприємство "Дід Василь", код за ЄДРПОУ 30587006',loadPt:'м.Одеса, вул.Косовського 2/1',dimL:'6,0',dimW:'2,4',dimH:'2,6',dimWt:'4,9',receiver:'вантажоодержувач'};
+window.ttnBuildHtml=function(f,I){
+    const cap=(t)=>'<div class="cp">'+t+'</div>';
+    const cell=(lbl,val,cp,fl)=>'<div class="ce" style="flex:'+(fl||1)+'"><div class="ln">'+(lbl?'<b>'+lbl+'</b>':'')+'<span class="vl">'+val+'</span></div>'+cap(cp)+'</div>';
+    const cpPerson='(повне найменування (прізвище (за наявності), власне ім\'я та по батькові (за наявності), унікальний номер запису в Єдиному державному демографічному реєстрі (за наявності), код платника податків згідно з Єдиним державним реєстром підприємств та організацій України або податковий номер (реєстраційний номер облікової картки платника податків або серія (за наявності) та номер паспорта громадянина України (для фізичних осіб, які через свої релігійні переконання відмовляються від прийняття реєстраційного номера облікової картки платника податків та повідомили про це відповідний контролюючий орган і мають відмітку в паспорті))';
+    const cpDriver='(прізвище (за наявності), власне ім\'я та по батькові (за наявності), унікальний номер запису в Єдиному державному демографічному реєстрі (за наявності), номер посвідчення водія)';
+    const e=esc;
+    const css='<style>.ttn{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:12.5px;line-height:1.25}.ttn .pg{width:100%;box-sizing:border-box;padding:0 2mm}.ttn .pb{page-break-after:always;break-after:page}.ttn .rt{text-align:left;font-size:9.5px;margin-left:62%}.ttn .tt{text-align:center;font-weight:bold;font-size:14.5px;margin:10px 0 10px}.ttn .row{display:flex;gap:14px;margin-top:9px}.ttn .ce{min-width:0}.ttn .ln{display:flex;border-bottom:1px solid #000;align-items:flex-end;min-height:17px}.ttn .ln b{font-weight:normal;margin-right:6px;white-space:nowrap}.ttn .vl{flex:1;text-align:center;font-weight:500;padding:0 3px}.ttn .cp{font-size:7.8px;text-align:center;color:#000;line-height:1.1}.ttn table{border-collapse:collapse;width:100%}.ttn td,.ttn th{border:1px solid #000;padding:3px 4px;text-align:center;font-size:10.5px;vertical-align:middle}.ttn .fn{font-size:8.5px;margin-top:3px}.ttn .sg{display:flex;gap:40px;margin-top:16px}.ttn .sg>div{flex:1}.ttn .sl{border-bottom:1px solid #000;height:22px}</style>';
+    // страница 1
+    let p1='<div class="pg pb"><div class="rt">Додаток 7<br>до Правил перевезень вантажів автомобільним транспортом в Україні<br>(пункт 11.1 глави 11)</div>';
+    p1+='<div class="tt">ТОВАРНО-ТРАНСПОРТНА НАКЛАДНА<br>№ '+e(f.num)+' "'+e(f.d)+'" '+e(f.m)+' '+e(f.y)+' року</div>';
+    p1+='<div class="row">'+cell('Місце складання',e(f.place),'',5)+'<div style="flex:1;text-align:right;white-space:nowrap">Форма № 1-ТН</div></div>';
+    p1+='<div class="row">'+cell('Автомобіль',e(f.car),'(марка, модель, тип, реєстраційний номер)',3)+cell('Причіп/напівпричіп',e(f.trailer),'(марка, модель, тип, реєстраційний номер)',3)+cell('Вид перевезень',e(f.kind),'',2)+'</div>';
+    p1+='<div class="row">'+cell('Місце де зберігається автомобіль*',e(f.store),'(адреса місцезнаходження автомобільного перевізника, його структурного підрозділу або філії, де зберігається транспортний засіб)',1)+'</div>';
+    p1+='<div class="row">'+cell('Автомобільний перевізник',e(f.carrier),cpPerson,3)+cell('Водій',e(f.driver),cpDriver,2)+'</div>';
+    p1+='<div class="row">'+cell('Вантажовідправник',e(f.sender),cpPerson,1)+'</div>';
+    p1+='<div class="row">'+cell('Вантажоодержувач',e(f.receiver),cpPerson,1)+'</div>';
+    p1+='<div class="row">'+cell('Пункт навантаження',e(f.loadPt),'(місцезнаходження)',1)+cell('Пункт розвантаження',e(f.unloadPt),'(місцезнаходження)',1)+'</div>';
+    p1+='<div class="row">'+cell('кількість місць',e(f.placesW),'(словами)',2)+cell(', масою брутто, т',e(f.grossW),'(словами)',2)+cell(', отримав водій/експедитор',e(f.driver),'(прізвище (за наявності), власне ім\'я та по батькові (за наявності), унікальний номер запису в Єдиному державному демографічному реєстрі (за наявності), посада, підпис)',3)+'</div>';
+    p1+='<div class="row" style="align-items:flex-end"><div style="flex:3">Відомості про транспортний засіб<br>(автомобіль/автопоїзд/комбінований транспортний засіб)</div>'+cell('',e(f.dimL),'(довжина, м)',1)+cell('',e(f.dimW),'(ширина, м)',1)+cell('',e(f.dimH),'(висота, м)',1)+cell('',e(f.dimWt),'(загальна вага/маса з вантажем та маса брутто, т)',2)+'</div>';
+    p1+='<div class="row">'+cell('Усього відпущено на загальну суму','<b>'+e(f.sumW)+'</b>','(словами, з урахуванням ПДВ)',4)+cell(', у тому числі ПДВ',e(f.vatTxt),'',1)+'</div>';
+    p1+='<div class="row">'+cell('Супровідні документи на вантаж',e(f.docs),'',1)+'</div></div>';
+    // страница 2
+    let p2='<div class="pg"><div class="tt" style="margin-top:2px">ВІДОМОСТІ ПРО ВАНТАЖ</div><table><thead><tr><th rowspan="1" style="width:3%">№<br>з/п</th><th style="width:22%">Найменування вантажу (туші, напівтуші, четвертини, відруби, шматки м\'яса)** / номер контейнера; клас небезпечних речовин, до якого віднесено вантаж, у разі перевезення небезпечних вантажів</th><th style="width:8%">Ідентифі-каційний номер тварини від якої отримано сировину**</th><th style="width:5%">Вид тва-ри-ни**</th><th style="width:7%">Темпера-турний режим транс-порту-вання***</th><th style="width:5%">Одиниця вимірю-вання</th><th style="width:7%">Кількість місць</th><th style="width:9%">Ціна без ПДВ за одиницю, грн</th><th style="width:10%">Загальна сума з ПДВ, грн</th><th style="width:6%">Вид пакування</th><th style="width:10%">Документи з вантажем</th><th style="width:8%">Маса брутто, т</th></tr><tr>';
+    [1,2,3,4,5,6,7,8,9,10,11].forEach(i=>{p2+='<td'+(i===4?' colspan="2"':'')+' style="font-size:8px;padding:0">'+i+'</td>';});
+    p2+='</tr></thead><tbody>';
+    // колонки: 1 №, 2 назва, 3 ід.номер, 4 вид, 5 темп, 6 од.вим (в оригинале колонки нумеруются 1..11, колонка "Одиниця"=5)
+    f.rows.forEach((r,i)=>{
+        p2+='<tr><td>'+(i+1)+'</td><td style="text-align:left">'+e(r.name)+'</td><td></td><td></td><td></td><td>'+e(r.un)+'</td><td style="text-align:right">'+e(r.q)+'</td><td style="text-align:right">'+window.docFmt(r.pr)+'</td><td style="text-align:right">'+window.docFmt(r.sV)+'</td><td></td><td>'+(i===0?e(f.docsShort):'')+'</td><td style="text-align:right">'+e(r.gt)+'</td></tr>';
+    });
+    p2+='<tr><td colspan="6" style="text-align:left">Усього:</td><td style="text-align:right">'+e(f.qtySum)+'</td><td></td><td style="text-align:right">'+window.docFmt(I.total)+'</td><td></td><td></td><td style="text-align:right">'+e(f.grossT)+'</td></tr></tbody></table>';
+    p2+='<div class="sg"><div style="text-align:center">Здав (відповідальна особа вантажовідправника)<div class="sl"></div>'+cap('(прізвище (за наявності), власне ім\'я та по батькові (за наявності), посада, підпис)')+'</div><div style="text-align:center">Прийняв (відповідальна особа вантажоодержувача)<div class="sl"></div>'+cap('(прізвище (за наявності), власне ім\'я та по батькові (за наявності), посада, підпис)')+'</div></div>';
+    p2+='<div class="tt" style="margin-top:12px">ВАНТАЖНО-РОЗВАНТАЖУВАЛЬНІ ОПЕРАЦІЇ</div><table><thead><tr><th rowspan="2" style="width:20%">Операція</th><th rowspan="2" style="width:14%">Маса брутто, т</th><th colspan="3">Час (год хв)</th><th rowspan="2" style="width:22%">Підпис відповідальної особи</th></tr><tr><th>прибуття</th><th>вибуття</th><th>простою</th></tr><tr><td style="padding:0;font-size:8px">1</td><td style="padding:0;font-size:8px">2</td><td style="padding:0;font-size:8px">3</td><td style="padding:0;font-size:8px">4</td><td style="padding:0;font-size:8px">5</td><td style="padding:0;font-size:8px">6</td></tr></thead><tbody><tr><td style="text-align:left;height:20px">Завантаження</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td style="text-align:left;height:20px">Розвантаження</td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>';
+    p2+='<div class="fn">* відомості заповнюються у випадках передбачених Положенням про робочий час і час відпочинку водіїв колісних транспортних засобів, затвердженого наказом Міністерства транспорту та зв’язку України від 07 червня 2010 року № 340.</div><div class="fn">** відомості заповнюються у разі перевезення туш, напівтуш, четвертин, відрубів, шматків м\'яса.</div><div class="fn">*** відомості заповнюються у разі перевезення харчових продуктів, які потребують дотримання температурного режиму.</div></div>';
+    return '<div class="ttn">'+css+p1+p2+'</div>';
+};
+window.ttnReadForm=function(I){
+    const g=id=>{const el=gID(id);return el?el.value:''};
+    const f={num:g('tt_num'),d:g('tt_d'),m:g('tt_m'),y:g('tt_y'),place:g('tt_place'),car:g('tt_car'),trailer:g('tt_trailer'),kind:g('tt_kind'),store:g('tt_store'),carrier:g('tt_carrier'),driver:g('tt_driver'),sender:g('tt_sender'),loadPt:g('tt_loadPt'),unloadPt:g('tt_unloadPt'),dimL:g('tt_dimL'),dimW:g('tt_dimW'),dimH:g('tt_dimH'),dimWt:g('tt_dimWt'),docs:g('tt_docs')};
+    const rn=g('tt_rcv'),re=g('tt_rcvEdr');f.receiver=rn+(re?', код за ЄДРПОУ '+re:'');
+    const places=parseFloat(String(g('tt_places')).replace(',','.'))||0;f.placesW=window.docIntWords(places);
+    const grossT=parseFloat(String(g('tt_gross')).replace(',','.'))||0;f.grossW=window.docKgWords(grossT*1000);f.grossT=window.docFmt(grossT,3);
+    f.qtySum=I.qtySum;f.sumW=numToWords(I.total,I.cur);
+    f.vatTxt=window.docFmt(I.vat)+(I.isUSD?' $':' грн');
+    f.docsShort='Видаткова накладна № '+I.v.num+' від '+I.dStr;
+    const sumNet=I.rows.reduce((a,r)=>a+r.kg,0);
+    f.rows=I.rows.map(r=>Object.assign({},r,{gt:sumNet>0?window.docFmt(r.kg/sumNet*grossT,3):''}));
+    return f;
+};
+window.ttnRefresh=function(){
+    const I=window._ttnI;if(!I)return;
+    const f=window.ttnReadForm(I);
+    gID('ttnPrev').innerHTML=window.ttnBuildHtml(f,I);
+};
+window.ttnPrint=function(){
+    const I=window._ttnI;if(!I)return;
+    const g=id=>gID(id).value;
+    const s=window.docLoad('ttnSet',window.ttnDefaults);
+    ['place','car','trailer','kind','store','carrier','driver','sender','loadPt','dimL','dimW','dimH','dimWt'].forEach(k=>{s[k]=g('tt_'+k)});
+    window.docSave('ttnSet',s);
+    const edr=window.docLoad('ttnEdr',{});const cl=I.v.client||'';if(cl){edr[cl]=g('tt_rcvEdr');window.docSave('ttnEdr',edr);}
+    window.docPrintFrom('ttnPrev',true);
+};
+window.openTTN=function(id){
+    const I=window.docInvInfo(id);if(!I)return;window._ttnI=I;
+    const s=window.docLoad('ttnSet',window.ttnDefaults),edr=window.docLoad('ttnEdr',{}),v=I.v;
+    const inp=(i,lbl,val,fl)=>'<div style="flex:'+(fl||1)+';min-width:130px"><div style="font-size:10px;font-weight:800;color:#64748b">'+lbl+'</div><input type="text" id="tt_'+i+'" value="'+esc(val)+'" oninput="ttnRefresh()" style="width:100%;box-sizing:border-box;padding:7px;font-size:13px;margin:0"></div>';
+    const places=I.qtySum;
+    let h='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'
+    +inp('num','№ ТТН','Р'+(v.num||''))+inp('d','День',I.dd,0.4)+inp('m','Місяць',window.docMonthGen[I.mm])+inp('y','Рік',I.yy,0.5)
+    +inp('place','Місце складання',s.place)+inp('car','Автомобіль',s.car)+inp('trailer','Причіп',s.trailer)+inp('kind','Вид перевезень',s.kind)
+    +inp('store','Де зберігається авто',s.store,2)+inp('carrier','Автомобільний перевізник',s.carrier)+inp('driver','Водій',s.driver)
+    +inp('sender','Вантажовідправник',s.sender,2)+inp('rcv','Вантажоодержувач',v.client||'',2)+inp('rcvEdr','ЄДРПОУ одержувача',edr[v.client||'']||'')
+    +inp('loadPt','Пункт навантаження',s.loadPt)+inp('unloadPt','Пункт розвантаження',v.address||'')
+    +inp('places','Кількість місць',places)+inp('gross','Маса брутто, т',(I.gross/1000).toFixed(3).replace('.',','))
+    +inp('dimL','Довжина, м',s.dimL,0.5)+inp('dimW','Ширина, м',s.dimW,0.5)+inp('dimH','Висота, м',s.dimH,0.5)+inp('dimWt','Заг. вага, т',s.dimWt,0.5)
+    +inp('docs','Супровідні документи','Видаткова накладна № '+(v.num||'')+' від '+I.dStr,2)
+    +'</div>'
+    +'<div style="font-size:11px;color:#64748b;margin:4px 0">Нижче предпросмотр. Любой текст в нём можно поправить прямо пальцем/мышкой перед печатью.</div>'
+    +'<div style="border:1px solid #cbd5e1;overflow:auto;max-height:46vh;background:#fff"><div id="ttnPrev" contenteditable="true" style="width:1100px;zoom:0.55;background:#fff;color:#000"></div></div>'
+    +'<div style="display:flex;gap:5px;margin-top:10px"><button class="btn-main" onclick="ttnRefresh()" style="margin:0;background:#64748b;flex:1">↻ ПО ПОЛЯМ</button><button class="btn-main" onclick="ttnPrint()" style="margin:0;background:#0f172a;flex:1">🖨️ ДРУК ТТН</button></div>';
+    gID('mB').innerHTML=h;gID('mT').innerText='ТТН (форма 1-ТН)';gID('mdl').style.display='flex';
+    window.ttnRefresh();
+};
+
+/* ---------- ДЕКЛАРАЦИЯ ---------- */
+window.declLines=[
+    {k:'горох',t:'крупа горох шліфований',s:'ДСТУ 7701:2015',re:/горох/i},
+    {k:'кукурудз',t:'крупа кукурудзяна',s:'ДСТУ 4525:2006',re:/^(?!.*(мук|борош)).*кукур/i},
+    {k:'перлов',t:'крупа перлова',s:'ДСТУ 7700:2015',re:/перлов/i},
+    {k:'манн',t:'крупа манна',s:'ГОСТ 7022-97',re:/манк|манн|манна/i},
+    {k:'пшоно',t:'крупа пшоно шліфоване',s:'ДСТУ 1055:2006',re:/пшон|пшен(?!иц|ичк|ичн)/i},
+    {k:'греч',t:'крупа гречана ядриця',s:'ДСТУ 7697:2015',re:/гречк|греч|гречан|ядриц/i},
+    {k:'артек',t:'крупа пшенична «Артек»',s:'ДСТУ 7699:2015',re:/артек/i},
+    {k:'рис',t:'крупа рис шліфований',s:'ДСТУ 4965:2008',re:/(^|\s)рис|басмат/i},
+    {k:'полтав',t:'крупа пшенична «Полтавська»',s:'ДСТУ 7699:2015',re:/^(?!.*артек).*(полтав|арнаут|пшеничк|пшенична кр)/i},
+    {k:'ячн',t:'крупа ячна',s:'ДСТУ 7700:2015',re:/ячк|ячн|ячмін/i},
+    {k:'проділ',t:'крупа гречана проділ',s:'ДСТУ 7697:2015',re:/проділ|продел/i},
+    {k:'борошно',t:'борошно кукурудзяне',s:'ТУ У 10.6-00954544-011:2019',re:/(мук|борош).*кукур|кукур.*(мук|борош)/i},
+    {k:'пластів',t:'вівсяні пластівці',s:'ДСТУ 7698:2015',re:/хлопь|пластів|пластив|вівсян|овсян/i},
+    {k:'кускус',t:'кускус',s:'ТУ У 10.6-30587006-001:2020',re:/кус\s*кус|кускус/i},
+    {k:'булгур',t:'булгур',s:'ТУ У 10.6-30587006-001:2020',re:/булгур/i},
+    {k:'нут',t:'нут',s:'ТУ ДСТУ 6019:2008',re:/(^|\s)нут(\s|$|\d)/i},
+    {k:'сочевиця',t:'сочевиця',s:'ТУ У 10.6-30587006-001:2020',re:/сочевиц|чечевиц/i}
+];
+window.declHeader=function(){
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px">'
+    +'<div style="font-size:9.5px;line-height:1.25;font-weight:bold"><div style="font-size:19px;font-weight:900;letter-spacing:.3px">ПП "Дід Василь"</div>Україна, м.Одеса, 65017<br>вул. Косовська, 2/1<br>р/р 26005212084<br>Райффайзен Банк Аваль, м.Київ<br>МФО 380805, ЄДРПОУ 30587006<br>ІПН 305870015411, Св-во 22682074<br>тел/факс: (048) 2399428<br>email: dedvasil@ukr.net</div>'
+    +'<div style="width:62px;height:62px;border:3px double #1e3a8a;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#1e3a8a;font-family:Georgia,serif;flex:none">ДВ</div>'
+    +'<div style="font-size:9.5px;line-height:1.25;font-weight:bold;text-align:right"><div style="font-size:15px;font-weight:900">DID VASYL Private Business</div>Kosovskogo St. 2/1, UA-65017 Odesa<br>cont number 043 №26001212088<br>Company Raiffeisen Bank Aval<br>Swift AVAL UA UK<br>AT FAVOR OF ODESSA BRANCH<br>Tel: 0 48 2399428<br>E-mail: dedvasil@ukr.net</div></div>';
+};
+window.declBuildHtml=function(sel,date,num,dateStr){
+    const e=esc,blank='_______________';
+    let h='<div style="font-family:\'Times New Roman\',serif;color:#000;font-size:13px;line-height:1.3;padding:0 4mm">'+window.declHeader();
+    h+='<div style="text-align:center;font-weight:bold;font-size:15px;margin:8px 0">ДЕКЛАРАЦІЯ ПРО ВІДПОВІДНІСТЬ</div>';
+    h+='<div style="text-indent:30px;text-align:justify">Видана ПП «Дід Василь», підприємством-виробником, який надає гарантію на відповідність продукції власного виробництва (м. Одеса, 65017, вул. Косовська, 2/1):</div>';
+    h+='<ul style="margin:6px 0 6px 18px;padding:0">';
+    sel.forEach(L=>{h+='<li style="margin:1px 0;text-align:justify"><b>'+e(L.t)+'</b> – вимогам '+e(L.s)+'; дата фасування: '+(date?'<u>&nbsp;'+e(date)+'&nbsp;</u>':blank)+'</li>';});
+    h+='</ul>';
+    h+='<div style="font-weight:bold">Додаткова інформація:</div>';
+    h+='<div style="text-align:justify;margin-left:8px">- продукція підприємства-виробника відповідає «Медико-біологічним вимогам та санітарним нормам якості продовольчої сировини та харчових продуктів» № 5061-89; (протокол №344, 339, 341 від 31.01.2013; №10431 від 26.02.2013р.; №137 від 28.03.2013; №1095, 1094 від 03.04.2013р.; №566а від 10.04.2013р.; №0699/13-ВЦ/1 від 23.04.2013.)</div>';
+    h+='<div style="text-align:justify;margin-left:8px">- умови зберігання, транспортування та використання відповідають «Санітарним правилам і нормам для підприємств продовольчої торгівлі» № 5781-91; нормативна документація на продукцію та маркування на кожній пакувальній одиниці відповідає ст.7 Закону України «Про якість та безпеку харчових продуктів та продовольчої сировини»;</div>';
+    h+='<div style="text-align:justify;margin-left:8px">- згідно з результатами лабораторних випробувань в продукції підприємства-виробника не виявлено генетично модифікованих організмів (підтверджено протоколами досліджень);</div>';
+    h+='<div style="text-align:justify;margin-left:8px">- за результатами державної санітарно-гігієнічної експертизи продукція підприємства-виробника є безпечною для здоров\'я.</div>';
+    h+='<div style="text-indent:30px;margin-top:4px">Декларація поширюється на серійне виробництво продукції.</div>';
+    h+='<div style="margin-top:10px">Накладна № '+(num?'<u>&nbsp;'+e(num)+'&nbsp;</u>':'_____')+' від '+(dateStr?'<u>&nbsp;'+e(dateStr)+'&nbsp;</u>':'«___» __________ 2026р.')+'</div>';
+    h+='<div style="display:flex;justify-content:space-between;margin-top:18px;font-weight:bold"><span>Директор</span><span>Максименко В.В.</span></div></div>';
+    return h;
+};
+window.declRefresh=function(){
+    const I=window._declI;if(!I)return;
+    const sel=window.declLines.filter((L,i)=>{const c=gID('dc_'+i);return c&&c.checked});
+    const date=gID('dc_date').value.trim(),num=gID('dc_num').value.trim(),ds=gID('dc_ds').value.trim();
+    gID('declPrev').innerHTML=window.declBuildHtml(sel,date,num,ds);
+};
+window.declAll=function(on){window.declLines.forEach((L,i)=>{const c=gID('dc_'+i);if(c)c.checked=on});window.declRefresh();};
+window.openDeclaration=function(id){
+    const I=window.docInvInfo(id);if(!I)return;window._declI=I;
+    const v=I.v;
+    const matched=window.declLines.map(L=>I.rows.some(r=>L.re.test((r.orig+' '+r.name))));
+    let h='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">'
+    +'<div style="flex:1;min-width:110px"><div style="font-size:10px;font-weight:800;color:#64748b">Накладна №</div><input type="text" id="dc_num" value="'+esc(v.num||'')+'" oninput="declRefresh()" style="width:100%;box-sizing:border-box;padding:7px;font-size:13px;margin:0"></div>'
+    +'<div style="flex:1;min-width:130px"><div style="font-size:10px;font-weight:800;color:#64748b">від (дата)</div><input type="text" id="dc_ds" value="'+I.dd+' '+window.docMonthGen[I.mm]+' '+I.yy+' р." oninput="declRefresh()" style="width:100%;box-sizing:border-box;padding:7px;font-size:13px;margin:0"></div>'
+    +'<div style="flex:1;min-width:130px"><div style="font-size:10px;font-weight:800;color:#64748b">Дата фасування (пусто = лінія)</div><input type="text" id="dc_date" value="" placeholder="напр. 20.11.2026" oninput="declRefresh()" style="width:100%;box-sizing:border-box;padding:7px;font-size:13px;margin:0"></div></div>'
+    +'<div style="font-size:11px;font-weight:800;margin:4px 0">Продукція в декларації (відмічена автоматично по накладній):</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:12px">';
+    window.declLines.forEach((L,i)=>{h+='<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="dc_'+i+'" '+(matched[i]?'checked':'')+' onchange="declRefresh()" style="width:auto;margin:0"> '+esc(L.t)+'</label>';});
+    h+='</div><div style="display:flex;gap:5px;margin:6px 0"><button class="btn-sel" onclick="declAll(true)" style="flex:1">ВСЕ</button><button class="btn-sel" onclick="declAll(false)" style="flex:1">НИЧЕГО</button></div>'
+    +'<div style="font-size:11px;color:#64748b;margin:4px 0">Предпросмотр. Текст можно править прямо в нём перед печатью.</div>'
+    +'<div style="border:1px solid #cbd5e1;overflow:auto;max-height:40vh;background:#fff"><div id="declPrev" contenteditable="true" style="width:720px;zoom:0.6;background:#fff;color:#000"></div></div>'
+    +'<button class="btn-main" onclick="docPrintFrom(\'declPrev\',false)" style="margin:10px 0 0;background:#0f172a;width:100%">🖨️ ДРУК ДЕКЛАРАЦІЇ</button>';
+    gID('mB').innerHTML=h;gID('mT').innerText='ДЕКЛАРАЦІЯ ПРО ВІДПОВІДНІСТЬ';gID('mdl').style.display='flex';
+    window.declRefresh();
+};
+
 window.reprintInv=function(id){
     const v=data.ArchInvoices[id];
     if(!v)return;
@@ -3556,21 +3763,11 @@ async function sCorr(){
     const diff=na-cur;
     if(Math.abs(diff)<0.001)return alert('Не изменилось');
     
-    let usr=(typeof firebase!=='undefined'&&firebase.auth().currentUser)?firebase.auth().currentUser.email:'Неизвестно';
-    const catNames={'ArchIncoming':'Приходная накладная','ArchInvoices':'Расходная накладная','ArchPackIn':'Приход упаковки','Stock_Raw':'Сырье','WeightStock':'Покупная продукция','Stock_DV':'ДВ вес','Stock_Feed':'Отходы','Stock_Semi':'Полуфабрикат','Готовая':'Фасованная продукция','Пленка':'Пленка','Пакеты':'Пакеты','Скотч 360 грамм':'Скотч','Мешки':'Мешки','Нитки':'Нитки','Этикетка':'Этикетка','Стрейч пленка':'Стрейч пленка','Термо лента':'Термо лента'};
-    let cName = catNames[c] || c;
-    
-    let m = `⚠️ РУЧНАЯ КОРРЕКЦИЯ ОСТАТКА!\n👤 Кто: ${usr}\n📂 Раздел: ${cName}\n📦 Товар: ${n}\n📊 Было: ${parseFloat(cur.toFixed(2))}\n📈 Стало: ${na}\n📝 Причина: ${r||'Не указана'}`;
     
     try{
         await db.child(c).push({name:n,amount:diff,date:d,note:`Кор: ${r}`,ts:new Date().toISOString()});
         closeModal();
-        const t="8458802108:AAGqiAAd_SfVc4dd2iC7I-608HWqkNvP1Fk", cid="-5206571034";
-        fetch(`https://api.telegram.org/bot${t}/sendMessage`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({chat_id: cid, text: m})
-        }).catch(e=>console.log("TG",e));
+        
     }catch(e){alert(e)}
 }
 
@@ -3792,41 +3989,6 @@ window.previewFas=function(){
 
             await db.update(u);
 
-            // --- ОТПРАВКА В TELEGRAM ПРИ НЕДОСТАЧЕ ---
-            try {
-                let actualTotalWeight = 0;
-                let mainPackWeight = 0;
-                let mainProdName = "";
-                
-                out.forEach(x => {
-                    let match = x.n.match(/1\/(\d+(?:\.\d+)?)/); // Ищем вес после "1/"
-                    if (match) {
-                        let pw = parseFloat(match[1]);
-                        actualTotalWeight += x.count * pw;
-                        if (!mainPackWeight) { mainPackWeight = pw; mainProdName = x.n; }
-                    }
-                });
-                
-                // Если фактический вес меньше взятого сырья
-                if (mainPackWeight > 0 && actualTotalWeight < tRaw - 0.01) {
-                    let diffKg = tRaw - actualTotalWeight;
-                    let diffPcs = Math.round(diffKg / mainPackWeight);
-                    
-                    if (diffPcs > 0) {
-                        let msg = `${ds} Фасовка\nПродукт ${mainProdName} недостача -${diffPcs} штук`;
-                        const tgToken = "8458802108:AAGqiAAd_SfVc4dd2iC7I-608HWqkNvP1Fk";
-                        const tgChat = "-5206571034";
-                        fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-                            method: 'POST',
-                            headers: {'Content-Type': 'application/json'},
-                            body: JSON.stringify({chat_id: tgChat, text: msg})
-                        }).catch(e => console.log("TG Error:", e));
-                    }
-                }
-            } catch (err) {
-                console.log("Shortage calc err:", err);
-            }
-            // --- КОНЕЦ ВСТАВКИ ---
 
             hideLoad();closeConf();closeModal();setCat(cur);
 
@@ -4514,51 +4676,6 @@ window.calcAvgPrice = function(itemName, category) {
 window.delRec=async(c,i)=>{
     if(!confirm('УДАЛИТЬ ЗАПИСЬ И ВЕРНУТЬ ТОВАР НА СКЛАД?'))return;
     let r=data[c]&&data[c][i]?data[c][i]:{};
-    let usr=(typeof firebase!=='undefined'&&firebase.auth().currentUser)?firebase.auth().currentUser.email:'Неизвестно';
-    let dStr='Нет даты';
-    if(r.date){let dx=new Date(r.date);if(!isNaN(dx))dStr=String(dx.getDate()).padStart(2,'0')+'.'+String(dx.getMonth()+1).padStart(2,'0')+'.'+dx.getFullYear()}
-    let nm=r.num?`\n🏷 Док: ${r.num}`:'';
-    let sp=r.supplier?`\n🚚 Поставщик: ${r.supplier}`:'';
-    
-    const catNames={'ArchIncoming':'Приходная накладная','ArchInvoices':'Расходная накладная','ArchPackIn':'Приход упаковки','Stock_Raw':'Сырье','WeightStock':'Покупная продукция','Stock_DV':'ДВ вес','Stock_Feed':'Отходы','Stock_Semi':'Полуфабрикат','Готовая':'Фасованная продукция','Фасовка':'Смена (Фасовка)','Krup_Report':'Смена (Крупорушка)','Vibro_Report':'Смена (Вибростол)','ZSHM_Report':'Смена (ЗШМ)','Timesheet':'Табель','PriceList':'Прайс-лист','Suppliers':'Поставщик'};
-    let cName = catNames[c] || c;
-    let it='';
-    if(r.items){
-        let pItems=[];
-        let arr = Array.isArray(r.items) ? r.items : Object.values(r.items);
-        arr.forEach(x=>{
-            if(typeof x==='string'){
-                let p=x.split('|');
-                if(p.length>=2) pItems.push(`• ${p[0]} — ${p[1]}`);
-            }else if(typeof x==='object'){
-                let n=x.n||x.name||'Товар';
-                let q=x.a||((x.q||0)*(x.w||0)+(x.l||0))||x.amount||x.count||0;
-                pItems.push(`• ${n} — ${q}`);
-            }
-        });
-        if(pItems.length) it='\n📦 Состав:\n'+pItems.join('\n');
-    } else if (c === 'Timesheet') {
-        let tType = r.isPayout ? (r.payoutType || 'Выплата/Аванс') : (r.shift ? `Смена: ${r.shift}` : 'Отработано часов');
-        let tVal = r.payoutAmount ? `${r.payoutAmount} ₴` : (r.hours ? `${r.hours} ч.` : '');
-        let gDet = r.goodsDetails ? `\n🛍 Детали:\n${r.goodsDetails.replace(/<br>/g, '\n')}` : '';
-        it = `\n👷 Рабочий: ${r.name || '?'}\n📝 Запись: ${tType} — ${tVal}${gDet}`;
-
-    } else if (r.name && r.amount !== undefined) {
-        it = `\n📦 Товар: ${r.name} — ${r.amount}`;
-    }
-    if(r.outputItems){
-        let oItems=[];
-        let arr = Array.isArray(r.outputItems) ? r.outputItems : Object.values(r.outputItems);
-        arr.forEach(x=>{
-            let n=x.n||x.name||'Товар';
-            let q=x.count||x.amount||0;
-            oItems.push(`• ${n} — ${q} шт`);
-        });
-        if(oItems.length) it+='\n🛍 Готовая продукция:\n'+oItems.join('\n');
-    }
-    let m=`⚠️ ВНИМАНИЕ: УДАЛЕНИЕ!\n👤 Кто: ${usr}\n📅 Дата: ${dStr}\n📂 Раздел: ${cName}${nm}${sp}${it}`;
-
-    if(m.length>4000) m = m.substring(0, 4000) + '\n...[текст обрезан]';
     
     const u={};
     u[`/${c}/${i}`]=null;
@@ -4579,12 +4696,7 @@ window.delRec=async(c,i)=>{
     try{
         await db.update(u);
         alert('Удалено, товар возвращен');
-        const t="8458802108:AAGqiAAd_SfVc4dd2iC7I-608HWqkNvP1Fk", cid="-5206571034";
-        fetch(`https://api.telegram.org/bot${t}/sendMessage`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({chat_id: cid, text: m})
-        }).catch(e=>console.log("TG",e));
+        
     }catch(e){alert(e)}
 };
 
@@ -6188,6 +6300,159 @@ window.restoreDB = function(event) {
     };
     reader.readAsText(file);
 };
+window.dayPlanSet = function(){
+ const s = {period:30, thr:7, target:14};
+ try{ const x = JSON.parse(localStorage.getItem('dayPlanSet')||'{}'); ['period','thr','target'].forEach(k=>{ const v=parseFloat(x[k]); if(v>0) s[k]=v; }); }catch(e){}
+ return s;
+};
+window.dayPlanSave = function(){
+ try{
+  const g = id => parseFloat((gID(id)||{}).value)||0;
+  localStorage.setItem('dayPlanSet', JSON.stringify({period:g('dpPeriod'), thr:g('dpThr'), target:g('dpTarget')}));
+ }catch(e){}
+ window.renderDayPlan(gID('cnt'));
+};
+window.renderDayPlan = function(ct){
+ if(!ct) return;
+ const S = window.dayPlanSet();
+ const DAY = 86400000;
+ const fromSales = new Date(Date.now()-S.period*DAY).toISOString().split('T')[0];
+ const fromHist = new Date(Date.now()-90*DAY).toISOString().split('T')[0];
+ const dayOf = v => String((v&&v.date)||'').split('T')[0];
+ const strip = n => String(n||'').replace(/\s*\[.*?\]/g,'').trim();
+ const nz = n => strip(n).toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');
+ const alias = n => nz(n)==='арнаутка 3' ? 'Арнаутка 2' : strip(n);
+ const pkOf = n => { const m = String(n).match(/^(.*?)\s+1\/(\d+(?:\.\d+)?)$/); return m ? {base:m[1].trim(), w:parseFloat(m[2])} : null; };
+ const rawGroup = n => { const t = strip(n); return /^пшениц/i.test(t) ? 'Пшеница' : t; };
+ const isWaste = n => /(отруб|мучк|корм|солом|отход|сечк)/i.test(String(n||''));
+ const fmt = x => Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+ const dTxt = d => !isFinite(d) ? '—' : d <= 0 ? 'нет' : d < 1 ? '<1 дн.' : '≈'+Math.round(d)+' дн.';
+ const row = (name, detail, days) => `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:12px;border-bottom:1px dashed #e2e8f0;padding:5px 0"><div style="min-width:0"><b>${esc(name)}</b><div style="font-size:10px;color:#64748b;line-height:1.3">${detail}</div></div><b style="color:#dc2626;white-space:nowrap">${days}</b></div>`;
+ const box = (title, inner) => `<div class="card"><div class="cat-head" style="margin-top:0">${title}</div>${inner}</div>`;
+ const ok = '<div style="font-size:12px;color:#047857;padding:4px 0">Всё в порядке</div>';
+
+ // --- склады ---
+ const dvStock = {}, dvName = {};
+ Object.values(data.Stock_DV||{}).forEach(v=>{ if(v&&v.name&&!isWaste(v.name)){ const k=nz(alias(v.name)); dvStock[k]=(dvStock[k]||0)+(parseFloat(v.amount)||0); dvName[k]=dvName[k]||alias(v.name); } });
+ const fasStock = {};
+ Object.values(data['Готовая']||{}).forEach(v=>{ if(v&&v.name) fasStock[v.name]=(fasStock[v.name]||0)+(parseFloat(v.amount)||0); });
+ const wgStock = {};
+ Object.values(data.WeightStock||{}).forEach(v=>{ if(v&&v.name) wgStock[v.name]=(wgStock[v.name]||0)+(parseFloat(v.amount)||0); });
+ const rawStock = {};
+ Object.values(data.Stock_Raw||{}).forEach(v=>{ if(v&&v.name){ const g=rawGroup(v.name); rawStock[g]=(rawStock[g]||0)+(parseFloat(v.amount)||0); } });
+
+ // --- продажи за период ---
+ const salesFas = {}, salesWg = {}, prodDemand = {};
+ Object.values(data.ArchInvoices||{}).forEach(inv=>{
+  if(!inv || dayOf(inv) < fromSales || !Array.isArray(inv.items)) return;
+  inv.items.forEach(it=>{
+   const p = String(it).split('|'), name = (p[0]||'').trim(), q = parseFloat(p[1])||0, cat = p[3]||'';
+   if(!name || q<=0) return;
+   if(cat==='Готовая'){ salesFas[name]=(salesFas[name]||0)+q; const pk=pkOf(name); if(pk){ const k=nz(alias(pk.base)); prodDemand[k]=(prodDemand[k]||0)+q*pk.w; } }
+   else if(cat==='Stock_DV'){ const k=nz(alias(name)); prodDemand[k]=(prodDemand[k]||0)+q; }
+   else if(cat==='WeightStock'){ salesWg[name]=(salesWg[name]||0)+q; }
+  });
+ });
+
+ // --- продукты: остаток в кг и запас в днях ---
+ const prods = {};
+ const touch = (k, disp) => { if(!prods[k]) prods[k] = {name:disp, dv:0, fas:0, packs:[]}; return prods[k]; };
+ Object.keys(dvStock).forEach(k=>{ touch(k, dvName[k]).dv = dvStock[k]; });
+ Object.keys(fasStock).forEach(n=>{ const pk=pkOf(n); if(!pk) return; const k=nz(alias(pk.base)); const o=touch(k, alias(pk.base)); o.fas += fasStock[n]*pk.w; o.packs.push({n, w:pk.w, pcs:fasStock[n]}); });
+ Object.keys(prods).forEach(k=>{ const o=prods[k]; o.avail = o.dv + o.fas; o.rate = (prodDemand[k]||0)/S.period; o.cover = o.rate>0 ? o.avail/o.rate : Infinity; });
+
+ // --- история цехов (90 дней): кто что делает и из чего ---
+ const SHOPS = [['Krup_Report','Крупорушка'],['Vibro_Report','Вибростол'],['ZSHM_Report','ЗШМ']];
+ const hist = {}, rawUse = {};
+ SHOPS.forEach(([rk, shop])=>{
+  Object.values(data[rk]||{}).forEach(v=>{
+   if(!v) return;
+   const dt = dayOf(v);
+   const raws = []; if(v.rawBase) raws.push(v.rawBase); if(Array.isArray(v.rawAdd)) v.rawAdd.forEach(x=>raws.push(x));
+   let rawTot = 0; raws.forEach(x=>{ rawTot += parseFloat(x&&x.w)||0; });
+   if(dt >= fromSales) raws.forEach(x=>{ const w=parseFloat(x&&x.w)||0; if(w>0&&x.n){ const g=rawGroup(x.n); rawUse[g]=(rawUse[g]||0)+w; } });
+   if(dt < fromHist || rawTot<=0) return;
+   (v.items||[]).forEach(x=>{
+    const nm = x.n||x.name||''; const typ = x.type||'DV';
+    if(!nm || isWaste(nm) || (typ!=='DV' && typ!=='Semi')) return;
+    let w = ((x.q||0)*(x.w||0)) + (x.l||0); if(!w && x.amount) w = parseFloat(x.amount)||0;
+    if(w<=0) return;
+    const k = nz(alias(nm));
+    const h = hist[k] || (hist[k] = {shops:{}, raws:{}, out:0, rawTot:0});
+    h.shops[shop] = (h.shops[shop]||0) + w; h.out += w; h.rawTot += rawTot;
+    raws.forEach(r=>{ const rw=parseFloat(r&&r.w)||0; if(rw>0&&r.n){ const g=rawGroup(r.n); h.raws[g]=(h.raws[g]||0)+rw; } });
+   });
+  });
+ });
+ const top = o => Object.keys(o).sort((a,b)=>o[b]-o[a])[0];
+
+ // --- ЦЕХА ---
+ const byShop = {};
+ Object.keys(prods).forEach(k=>{
+  const o = prods[k], h = hist[k];
+  if(!h || !(o.rate>0) || o.cover >= S.thr) return;
+  const shop = top(h.shops), raw = top(h.raws);
+  const y = Math.min(1, Math.max(0.2, h.out/h.rawTot));
+  const need = Math.max(0, o.rate*S.target - o.avail);
+  const rawNeed = need / y;
+  const rs = rawStock[raw]||0;
+  const rawTxt = rs >= rawNeed ? `сырья «${esc(raw)}» хватает (на складе ${fmt(rs)} кг)` : `<span style="color:#dc2626">сырья «${esc(raw)}» мало: ${fmt(rs)} кг из ≈${fmt(rawNeed)} кг</span>`;
+  (byShop[shop] = byShop[shop]||[]).push({cover:o.cover, html:row(o.name, `сделать ≈${fmt(need)} кг (запас ${fmt(o.avail)} кг, продают ≈${fmt(o.rate)} кг/день)<br>из: ${rawTxt}`, dTxt(o.cover))});
+ });
+ let shopHtml = '';
+ SHOPS.forEach(([,shop])=>{ const a = byShop[shop]; if(a && a.length) shopHtml += `<div class="dr-sub">${shop}</div>` + a.sort((x,y)=>x.cover-y.cover).map(x=>x.html).join(''); });
+
+ // --- ФАСОВКА ---
+ const fasList = [];
+ Object.keys(fasStock).forEach(n=>{
+  const pk = pkOf(n), sold = salesFas[n]||0;
+  if(!pk || sold<=0) return;
+  const rate = sold/S.period, cover = fasStock[n]/rate;
+  if(cover >= S.thr) return;
+  const k = nz(alias(pk.base)), dv = (dvStock[k]||0);
+  const needPcs = Math.max(0, rate*S.target - fasStock[n]);
+  const dvPcs = Math.floor(dv/pk.w);
+  const dvTxt = dv<=0 ? '<span style="color:#dc2626">ДВ-крупы нет — сначала цех</span>' : (dvPcs>=needPcs ? `ДВ на складе ${fmt(dv)} кг — хватает` : `<span style="color:#dc2626">ДВ на складе ${fmt(dv)} кг (≈${fmt(dvPcs)} шт), нужно больше</span>`);
+  fasList.push({cover, html:row(n, `расфасовать ≈${fmt(needPcs)} шт (на складе ${fmt(fasStock[n])} шт, продают ≈${fmt(rate)} шт/день)<br>${dvTxt}`, dTxt(cover))});
+ });
+
+ // --- ДОКУПИТЬ ---
+ const buy = [];
+ Object.keys(salesWg).forEach(n=>{
+  const rate = salesWg[n]/S.period, st = wgStock[n]||0, cover = st/rate;
+  if(cover >= S.thr) return;
+  buy.push({cover, html:row(n, `покупной товар: докупить ≈${fmt(Math.max(0,rate*S.target-st))} кг (на складе ${fmt(st)} кг, продают ≈${fmt(rate)} кг/день)`, dTxt(cover))});
+ });
+ Object.keys(rawUse).forEach(g=>{
+  const rate = rawUse[g]/S.period, st = rawStock[g]||0, cover = st/rate;
+  if(cover >= S.thr) return;
+  buy.push({cover, html:row(g, `сырьё: докупить ≈${fmt(Math.max(0,rate*S.target-st))} кг (на складе ${fmt(st)} кг, уходит в цеха ≈${fmt(rate)} кг/день)`, dTxt(cover))});
+ });
+ const pkgCats = [['Пленка','кг'],['Пакеты','шт'],['Этикетка','шт'],['Скотч 360 грамм','кг'],['Мешки','шт'],['Нитки','шт'],['Стрейч пленка','шт'],['Термо лента','шт']];
+ pkgCats.forEach(([cat,unit])=>{
+  const st = {}, us = {};
+  Object.values(data[cat]||{}).forEach(v=>{
+   if(!v||!v.name) return;
+   const a = parseFloat(v.amount)||0;
+   st[v.name] = (st[v.name]||0) + a;
+   if(a<0 && dayOf(v)>=fromSales && !String(v.note||'').startsWith('Кор:')) us[v.name] = (us[v.name]||0) - a;
+  });
+  Object.keys(us).forEach(n=>{
+   const rate = us[n]/S.period, s0 = st[n]||0, cover = s0/rate;
+   if(cover >= S.thr) return;
+   buy.push({cover, html:row(n, `${esc(cat)}: докупить ≈${fmt(Math.max(0,rate*S.target-s0))} ${unit} (на складе ${fmt(s0)} ${unit}, уходит ≈${rate<10?rate.toFixed(1):fmt(rate)} ${unit}/день)`, dTxt(cover))});
+  });
+ });
+
+ const inp = (id,lbl,val) => `<div><span class="lbl-small">${lbl}</span><input type="number" id="${id}" value="${val}" min="1" onchange="window.dayPlanSave()"></div>`;
+ ct.innerHTML = `<div class="z-head">ПЛАН НА ДЕНЬ</div>
+  <div class="card"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px">${inp('dpPeriod','ПРОДАЖИ ЗА, ДН.',S.period)}${inp('dpThr','МАЛО, ЕСЛИ &lt; ДН.',S.thr)}${inp('dpTarget','ДЕРЖАТЬ НА, ДН.',S.target)}</div>
+  <div style="font-size:10px;color:#64748b;margin-top:6px">Приблизительно: считается по продажам за последние ${S.period} дн. Заказы и сезонность не учитываются.</div></div>
+  ${box('🏭 Что делать в цехах', shopHtml || ok)}
+  ${box('📦 Что фасовать', fasList.length ? fasList.sort((a,b)=>a.cover-b.cover).map(x=>x.html).join('') : ok)}
+  ${box('🛒 Что докупить', buy.length ? buy.sort((a,b)=>a.cover-b.cover).map(x=>x.html).join('') : ok)}`;
+};
+
 window.renderAdvancedAnalytics = function(container) {
     const dObj = new Date();
     dObj.setDate(dObj.getDate() - 365);
@@ -8142,37 +8407,6 @@ window.saveEditFas = async function() {
         });
         await db.update(u);
         
-        // --- БЛОК ОТПРАВКИ В ТЕЛЕГРАМ ---
-        try {
-            let usr = (typeof firebase!=='undefined' && firebase.auth().currentUser && firebase.auth().currentUser.email) || 'Неизвестный';
-            let dStr = newV.date.split('T')[0].split('-').reverse().join('.');
-            let m = `⚠️ ИЗМЕНЕНИЕ СМЕНЫ!\n👤 Кто: ${usr}\n📅 Дата смены: ${dStr}\n📂 Раздел: Смена (Фасовка)\n`;
-
-            const formatItems = (arr) => arr.map(x => `• ${x.name} — ${x.amount || x.count || 0}`).join('\n');
-            
-            m += `\n📦 СЫРЬЕ (Было):\n${formatItems(orig.items) || 'Нет'}`;
-            m += `\n📦 СЫРЬЕ (Стало):\n${formatItems(newV.items) || 'Нет'}`;
-
-            m += `\n\n🛍 ПРОДУКЦИЯ (Было):\n${formatItems(orig.outputItems) || 'Нет'}`;
-            m += `\n🛍 ПРОДУКЦИЯ (Стало):\n${formatItems(newV.outputItems) || 'Нет'}`;
-
-            let oldVz = getVz(orig.vzial);
-            let newVz = getVz(newV.vzial);
-            if(oldVz !== newVz || (orig.ostatok||0) !== (newV.ostatok||0)) {
-                m += `\n\n🎞 ПЛЕНКА:\nБыло: Взял ${oldVz}, Ост. ${orig.ostatok||0}\nСтало: Взял ${newVz}, Ост. ${newV.ostatok||0}`;
-            }
-
-            if(m.length > 4000) m = m.substring(0, 4000) + '\n...[обрезан]';
-
-            const t = "8458802108:AAGqiAAd_SfVc4dd2iC7I-608HWqkNvP1Fk";
-            const cid = "-5206571034";
-            fetch(`https://api.telegram.org/bot${t}/sendMessage`, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({chat_id: cid, text: m})
-            }).catch(e => console.log("TG", e));
-        } catch(tgE) { console.log("TG Err", tgE); }
-        // --- КОНЕЦ БЛОКА ТЕЛЕГРАМ ---
 
         hideLoad();
         alert('Отчет успешно обновлен, остатки скорректированы!');
@@ -8630,38 +8864,6 @@ window.saveEditWorkshop = async function() {
 
         await db.update(u);
         
-        // --- БЛОК ОТПРАВКИ В ТЕЛЕГРАМ (ЦЕХА) ---
-        try {
-            let usr = (typeof firebase!=='undefined' && firebase.auth().currentUser && firebase.auth().currentUser.email) || 'Неизвестный';
-            let dStr = newV.date.split('T')[0].split('-').reverse().join('.');
-            let repName = dbN === 'Krup_Report' ? 'Смена (Крупорушка)' : (dbN === 'Vibro_Report' ? 'Смена (Вибростол)' : (dbN === 'ZSHM_Report' ? 'Смена (ЗШМ)' : 'Отчет производства'));
-            
-            let m = `⚠️ ИЗМЕНЕНИЕ СМЕНЫ!\n👤 Кто: ${usr}\n📅 Дата смены: ${dStr}\n📂 Раздел: ${repName}\n`;
-
-            m += `\n📦 ОСНОВА (Было):\n${orig.rawBase && orig.rawBase.n ? `• ${orig.rawBase.n} — ${orig.rawBase.w} кг` : 'Нет'}`;
-            m += `\n📦 ОСНОВА (Стало):\n${newV.rawBase && newV.rawBase.n ? `• ${newV.rawBase.n} — ${newV.rawBase.w} кг` : 'Нет'}`;
-
-            const formatAdd = (arr) => arr && arr.length ? arr.map(x => `• ${x.n} — ${x.w} кг`).join('\n') : 'Нет';
-            m += `\n\n🧂 ДОБАВКИ (Было):\n${formatAdd(orig.rawAdd)}`;
-            m += `\n🧂 ДОБАВКИ (Стало):\n${formatAdd(newV.rawAdd)}`;
-
-            const calcW = (it) => { if(it.q!==undefined && it.w!==undefined) return (it.q*it.w) + (it.l||0); return parseFloat(it.amount)||0; };
-            const formatItems = (arr) => arr && arr.length ? arr.map(x => `• ${x.n||x.name||'?'} — ${calcW(x)} кг`).join('\n') : 'Нет';
-            
-            m += `\n\n🛍 ПРОДУКЦИЯ (Было):\n${formatItems(orig.items)}`;
-            m += `\n🛍 ПРОДУКЦИЯ (Стало):\n${formatItems(newV.items)}`;
-
-            if(m.length > 4000) m = m.substring(0, 4000) + '\n...[обрезан]';
-
-            const t = "8458802108:AAGqiAAd_SfVc4dd2iC7I-608HWqkNvP1Fk";
-            const cid = "-5206571034";
-            fetch(`https://api.telegram.org/bot${t}/sendMessage`, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({chat_id: cid, text: m})
-            }).catch(e => console.log("TG", e));
-        } catch(tgE) { console.log("TG Err", tgE); }
-        // --- КОНЕЦ БЛОКА ТЕЛЕГРАМ ---
 
         hideLoad();
         alert('Отчет успешно обновлен и сырье пересчитано!');
