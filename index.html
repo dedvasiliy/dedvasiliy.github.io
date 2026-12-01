@@ -8103,6 +8103,7 @@ window.renderEditIncForm = function() {
         <div><span class="lbl-small">ДАТА</span><input type="date" class="fas-inp" id="eincDate" value="${v.date ? v.date.split('T')[0] : ''}"></div>
         <div><span class="lbl-small">ПОСТАВЩИК</span><input type="text" class="fas-inp" id="eincSup" value="${esc(v.supplier || v.s || '')}"></div>
     </div>
+    ${v.payType === 'bn' ? `<div style="margin-top:6px"><span class="lbl-small">СТАВКА ПДВ, %</span><input type="number" class="fas-inp" id="eincVat" value="${(function(){ let r = parseFloat(v.vatRate); if(!(r > 0) && parseFloat(v.totalNoVat) > 0 && parseFloat(v.vatSum) > 0) r = parseFloat(v.vatSum) / parseFloat(v.totalNoVat); if(!(r > 0)) r = 0.2; return Math.round(r * 10000) / 100; })()}"></div>` : ''}
     <div class="z-head">ТОВАРЫ ПРИХОДА</div>
     <div id="eincItems">`;
 
@@ -8167,6 +8168,25 @@ window.saveEditIncoming = async function() {
            it.s = it.a * it.p;
            totalSum += it.s;
         });
+        
+        // Б/Н: итоги считаем из строк по ставке ПДВ накладной, чтобы «без ПДВ», «ПДВ» и «усього з ПДВ» сходились
+        if (d.orig.payType === 'bn') {
+            let rEl = gID('eincVat');
+            let rate = rEl ? (parseFloat(String(rEl.value).replace(',', '.')) / 100) : (parseFloat(d.orig.vatRate) || 0.2);
+            if (!(rate >= 0)) rate = 0.2;
+            let noVat = 0;
+            d.items.forEach(it => {
+                it.pVat = Math.round(it.p * (1 + rate) * 100) / 100;
+                it.sVat = Math.round(it.s * (1 + rate) * 100) / 100;
+                noVat += it.s;
+            });
+            noVat = Math.round(noVat * 100) / 100;
+            let vat = Math.round(noVat * rate * 100) / 100;
+            totalSum = Math.round((noVat + vat) * 100) / 100;
+            u[`/ArchIncoming/${d.id}/totalNoVat`] = noVat;
+            u[`/ArchIncoming/${d.id}/vatSum`] = vat;
+            u[`/ArchIncoming/${d.id}/vatRate`] = rate;
+        }
         
         u[`/ArchIncoming/${d.id}/items`] = d.items;
         u[`/ArchIncoming/${d.id}/totalSum`] = totalSum;
