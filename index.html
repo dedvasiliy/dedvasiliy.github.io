@@ -4633,7 +4633,7 @@ window.calcAvgPrice = function(itemName, category) {
                             price = parseFloat(it.costPrice);
                         } else {
                             price = parseFloat(it.p);
-                            if (inv.payType === 'bn') price = price * 1.2;
+                            if (inv.payType === 'bn') price = (parseFloat(it.pVat) > 0) ? parseFloat(it.pVat) : price * (1 + (parseFloat(inv.vatRate) || 0.2));
                         }
                         incs.push({ d: inv.date, p: price, a: parseFloat(it.a) });
                     }
@@ -8082,7 +8082,7 @@ window.editIncoming = function(id) {
     let items = [];
     if(v.items) {
         items = v.items.map(it => {
-            return { n: it.n, a: parseFloat(it.a) || 0, p: parseFloat(it.p) || 0, s: parseFloat(it.s) || 0, cat: it.cat || 'Stock_Raw' };
+            return { n: it.n, a: parseFloat(it.a) || 0, p: parseFloat(it.p) || 0, s: parseFloat(it.s) || 0, cat: it.cat || 'Stock_Raw', _cp: parseFloat(it.costPrice) || 0, _pv: parseFloat(it.pVat) || 0, _p0: parseFloat(it.p) || 0 };
         });
     } else if (v.name) {
         // Поддержка очень старых приходов, где был только 1 товар без массива
@@ -8186,6 +8186,23 @@ window.saveEditIncoming = async function() {
             u[`/ArchIncoming/${d.id}/totalNoVat`] = noVat;
             u[`/ArchIncoming/${d.id}/vatSum`] = vat;
             u[`/ArchIncoming/${d.id}/vatRate`] = rate;
+        }
+        
+        // Себестоимость на складе (costPrice = цена с ПДВ + доп. расходы на кг): сохраняем доп. расходы, цену берем новую
+        {
+            const isBn = d.orig.payType === 'bn';
+            let rateOrig = parseFloat(d.orig.vatRate) || 0;
+            if (!(rateOrig > 0) && parseFloat(d.orig.totalNoVat) > 0 && parseFloat(d.orig.vatSum) > 0) rateOrig = parseFloat(d.orig.vatSum) / parseFloat(d.orig.totalNoVat);
+            if (!(rateOrig > 0)) rateOrig = 0.2;
+            d.items.forEach(it => {
+                if (it._cp > 0) {
+                    const basePrev = isBn ? (it._pv > 0 ? it._pv : it._p0 * (1 + rateOrig)) : it._p0;
+                    const dop = Math.max(0, it._cp - basePrev);
+                    const baseNew = isBn ? it.pVat : it.p;
+                    it.costPrice = Math.round((baseNew + dop) * 100) / 100;
+                }
+                delete it._cp; delete it._pv; delete it._p0;
+            });
         }
         
         u[`/ArchIncoming/${d.id}/items`] = d.items;
