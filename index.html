@@ -6968,11 +6968,12 @@ window.getRegInHTML = function(isPrint) {
         invoices.forEach(v => {
             const dtObj = new Date(v.date);
             const dStr = dtObj.getDate().toString().padStart(2, '0') + '.' + (dtObj.getMonth() + 1).toString().padStart(2, '0') + '.' + dtObj.getFullYear();
-            const num = esc(v.num) || '---';
+            // «Смена 30.11.2026» / «Смена ФАСОВКА 30.11.2026»: дата уже есть в первой колонке, убираем повтор, чтобы номер не налезал на сумму
+            const num = (esc(v.num) || '---').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '') || '---';
             const sum = parseFloat(v.displaySum || 0).toFixed(2);
             const cli = esc(v.computedSupplier) || '-';
-            h += `<div style="display: grid; grid-template-columns: 55px 45px 60px 1fr; gap: 4px; border-bottom: 1px dashed #ccc; padding: 2px 0; break-inside: avoid; align-items: center; white-space: nowrap; overflow: hidden;">
-                    <div>${dStr}</div><div>${num}</div><div style="text-align: right; font-weight: bold;">${sum}</div>
+            h += `<div style="display: grid; grid-template-columns: 56px 82px 62px 1fr; gap: 4px; border-bottom: 1px dashed #ccc; padding: 2px 0; break-inside: avoid; align-items: center; white-space: nowrap; overflow: hidden;">
+                    <div>${dStr}</div><div style="overflow: hidden; text-overflow: ellipsis;">${num}</div><div style="text-align: right; font-weight: bold;">${sum}</div>
                     <div style="padding-left: 5px; overflow: hidden; text-overflow: ellipsis;">${cli}</div>
                   </div>`;
         });
