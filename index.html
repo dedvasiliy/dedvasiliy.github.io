@@ -6940,6 +6940,7 @@ window.getRegInHTML = function(isPrint) {
                 if (fItem === 'ALL' || invMatchItem) {
                     let invCopy = Object.assign({}, v);
                     invCopy.computedSupplier = supplierName;
+                    invCopy.isInternal = isInternal;
                     
                     // Общая сумма накладной. Берем totalSum. Если это Б/Н и totalSum не содержит НДС (что вряд ли, но на всякий случай)
                     let tSum = parseFloat(v.totalSum || 0);
@@ -6964,20 +6965,29 @@ window.getRegInHTML = function(isPrint) {
 
     if (type === 'standard') {
         invoices.sort((a, b) => (b.date || '').localeCompare(a.date || '')); 
-        h += `<div style="${isPrint ? 'column-count: 2; column-gap: 15px;' : ''}">`;
-        invoices.forEach(v => {
-            const dtObj = new Date(v.date);
-            const dStr = dtObj.getDate().toString().padStart(2, '0') + '.' + (dtObj.getMonth() + 1).toString().padStart(2, '0') + '.' + dtObj.getFullYear();
-            // «Смена 30.11.2026» / «Смена ФАСОВКА 30.11.2026»: дата уже есть в первой колонке, убираем повтор, чтобы номер не налезал на сумму
-            const num = (esc(v.num) || '---').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '') || '---';
-            const sum = parseFloat(v.displaySum || 0).toFixed(2);
-            const cli = esc(v.computedSupplier) || '-';
-            h += `<div style="display: grid; grid-template-columns: 56px 82px 62px 1fr; gap: 4px; border-bottom: 1px dashed #ccc; padding: 2px 0; break-inside: avoid; align-items: center; white-space: nowrap; overflow: hidden;">
-                    <div>${dStr}</div><div style="overflow: hidden; text-overflow: ellipsis;">${num}</div><div style="text-align: right; font-weight: bold;">${sum}</div>
-                    <div style="padding-left: 5px; overflow: hidden; text-overflow: ellipsis;">${cli}</div>
-                  </div>`;
-        });
-        h += `</div>`;
+        const renderRows = (list) => {
+            let r = `<div style="${isPrint ? 'column-count: 2; column-gap: 15px;' : ''}">`;
+            list.forEach(v => {
+                const dtObj = new Date(v.date);
+                const dStr = dtObj.getDate().toString().padStart(2, '0') + '.' + (dtObj.getMonth() + 1).toString().padStart(2, '0') + '.' + dtObj.getFullYear();
+                // «Смена 30.11.2026» / «Смена ФАСОВКА 30.11.2026»: дата уже есть в первой колонке, убираем повтор, чтобы номер не налезал на сумму
+                const num = (esc(v.num) || '---').replace(/\s*\d{2}\.\d{2}\.\d{4}\s*$/, '') || '---';
+                const sum = parseFloat(v.displaySum || 0).toFixed(2);
+                const cli = esc(v.computedSupplier) || '-';
+                r += `<div style="display: grid; grid-template-columns: 56px 82px 62px 1fr; gap: 4px; border-bottom: 1px dashed #ccc; padding: 2px 0; break-inside: avoid; align-items: center; white-space: nowrap; overflow: hidden;">
+                        <div>${dStr}</div><div style="overflow: hidden; text-overflow: ellipsis;">${num}</div><div style="text-align: right; font-weight: bold;">${sum}</div>
+                        <div style="padding-left: 5px; overflow: hidden; text-overflow: ellipsis;">${cli}</div>
+                      </div>`;
+            });
+            return r + `</div>`;
+        };
+        const blockHead = (t, list) => {
+            const tot = list.reduce((s, v) => s + (parseFloat(v.displaySum) || 0), 0);
+            return `<div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; border-bottom: 2px solid ${textColor === 'inherit' ? '#334155' : '#000'}; margin: 12px 0 4px; padding-bottom: 2px; break-after: avoid;"><span>${t} (${list.length})</span><span>${tot.toFixed(2)}</span></div>`;
+        };
+        const ext = invoices.filter(v => !v.isInternal), inn = invoices.filter(v => v.isInternal);
+        if (ext.length) { h += blockHead('ПОКУПНАЯ ПРОДУКЦИЯ И СЫРЬЁ', ext) + renderRows(ext); }
+        if (inn.length) { h += blockHead('СВОЁ ПРОИЗВОДСТВО', inn) + renderRows(inn); }
     } else {
         const groups = {};
         let totalSum = 0;
