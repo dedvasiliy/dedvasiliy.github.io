@@ -2306,6 +2306,7 @@ function rFas(c){
                         <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
                             <span>Зарплата:</span><span>${parseFloat(v.salCost||0).toFixed(2)} грн</span>
                         </div>
+                        ${v.salDet || ''}
                     </div>
                 </details>
             </div>`;
@@ -3129,7 +3130,7 @@ m.innerHTML=`<div id="shipBuilder"><div style="background:#f8fafc;padding:5px;bo
 
      else if(t==='fas'){
       h.innerText='ФАСОВКА СМЕНА';
-      m.innerHTML=`<div class="fas-card"><span class="fas-lbl">ДАТА</span><input type="date" id="fD" class="fas-inp" value="${d}"></div><div class="z-head">СЫРЬЕ</div><div id="fasRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px" onclick="addFasRow()">+ ДОБАВИТЬ СЫРЬЕ</button><div class="z-head">ГОТОВАЯ ПРОДУКЦИЯ</div><div id="fasOutRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p)" onclick="addFasOutRow()">+ ДОБАВИТЬ ПРОДУКЦИЮ</button><div class="z-head">ПЛЕНКА</div><div class="fas-card fas-film-row"><div><span class="fas-lbl">ВЗЯЛИ (5+5)</span><input type="text" id="fVz" class="fas-inp" placeholder="кг" oninput="calcFilm()"></div><div><span class="fas-lbl">ОСТАТОК</span><input type="number" id="fOs" class="fas-inp" placeholder="кг" oninput="calcFilm()"></div><div><span class="fas-lbl">РАСХОД</span><input type="text" id="fUsed" class="fas-inp" placeholder="0 кг" readonly style="background:#e2e8f0;font-weight:900;color:var(--p)"></div></div><button class="btn-main" onclick="previewFas()">СОХРАНИТЬ СМЕНУ</button>`;
+      m.innerHTML=`<div class="fas-card"><span class="fas-lbl">ДАТА</span><input type="date" id="fD" class="fas-inp" value="${d}"></div><div class="z-head">СЫРЬЕ</div><div id="fasRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px" onclick="addFasRow()">+ ДОБАВИТЬ СЫРЬЕ</button><div class="z-head">ГОТОВАЯ ПРОДУКЦИЯ</div><div id="fasOutRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p)" onclick="addFasOutRow()">+ ДОБАВИТЬ ПРОДУКЦИЮ</button><div class="z-head">ПЛЕНКА</div><div class="fas-card fas-film-row"><div><span class="fas-lbl">ВЗЯЛИ (5+5)</span><input type="text" id="fVz" class="fas-inp" placeholder="кг" oninput="calcFilm()"></div><div><span class="fas-lbl">ОСТАТОК</span><input type="number" id="fOs" class="fas-inp" placeholder="кг" oninput="calcFilm()"></div><div><span class="fas-lbl">РАСХОД</span><input type="text" id="fUsed" class="fas-inp" placeholder="0 кг" readonly style="background:#e2e8f0;font-weight:900;color:var(--p)"></div></div><div class="z-head">ДОП. РАБОТНИК (ПОМОЩЬ)</div><div id="fasHelpRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px" onclick="addFasHelper()">+ ДОБАВИТЬ РАБОТНИКА</button><button class="btn-main" onclick="previewFas()">СОХРАНИТЬ СМЕНУ</button>`;
       setTimeout(()=>{addFasRow();addFasOutRow()},100);
      }
      else if(t==='workshop'){
@@ -3793,6 +3794,21 @@ async function sCorr(){
     window.addFasRow=function(){const i=Date.now()+Math.random().toString().slice(2,7);gID('fasRows').insertAdjacentHTML('beforeend',`<div class="fas-row" id="fr_${i}"><select id="fs_${i}" class="fas-inp" onchange="updFasRawList('${i}')"><option value="WeightStock">Покупная</option><option value="Stock_DV">ДВ вес</option></select><select id="fn_${i}" class="fas-inp"><option value="">Выберите...</option></select><input type="number" id="fq_${i}" class="fas-inp" placeholder="кг"><button onclick="this.parentElement.remove()" style="background:red;color:white;border:none;border-radius:6px;height:32px;font-weight:900">✕</button></div>`);setTimeout(()=>updFasRawList(i),50);};
     window.rawBatchSort=function(a,b){const pr=n=>{const m=String(n).match(/^(.*?)\s*\[(.*?)\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})\]\s*$/);if(!m)return{b:String(n),s:'',d:''};let y=m[5];if(y.length===2)y='20'+y;return{b:m[1].trim(),s:m[2].trim(),d:y+m[4].padStart(2,'0')+m[3].padStart(2,'0')};};const x=pr(a),y=pr(b);const o={sensitivity:'base',numeric:true};return x.b.localeCompare(y.b,'ru',o)||x.s.localeCompare(y.s,'ru',o)||x.d.localeCompare(y.d)||String(a).localeCompare(String(b));};
     window.updFasRawList=function(i){const src=gID('fs_'+i).value,sel=gID('fn_'+i),m={};if(data[src])Object.values(data[src]).forEach(v=>{if(v.name)m[v.name]=(m[v.name]||0)+v.amount});let h='<option value="">Выберите...</option>';Object.keys(m).sort(window.rawBatchSort).forEach(k=>{if(Math.round(m[k])>0)h+=`<option value="${esc(k)}">${esc(k)} [${Math.round(m[k])} кг]</option>`;});sel.innerHTML=h;};
+    window.workerHourRate=function(name,dStr){
+        const nm=String(name||'').trim();let r=0;
+        Object.values(data.Timesheet||{}).forEach(t=>{
+            if(r>0||t.isPayout||t.date!==dStr||String(t.name||'').trim()!==nm)return;
+            r=parseFloat(t.hourlyRate)||(parseFloat(t.rate||0)/(parseFloat(t.hours)||8))||0;
+        });
+        if(!(r>0)){const w=Object.values(data.Workers||{}).find(w=>String(w.name||'').trim()===nm);if(w)r=parseFloat(w.defRate)||0;}
+        return r;
+    };
+    window.addFasHelper=function(){
+        const i=Date.now()+Math.random().toString().slice(2,7);
+        let opts='<option value="">Работник...</option>';
+        Object.values(data.Workers||{}).forEach(w=>{if(w&&w.name)opts+=`<option value="${esc(w.name)}">${esc(w.name)}</option>`;});
+        gID('fasHelpRows').insertAdjacentHTML('beforeend',`<div class="fas-card" id="fh_${i}" style="display:grid;grid-template-columns:1fr 90px 34px;gap:5px;align-items:end;margin-bottom:5px"><div><span class="fas-lbl">РАБОТНИК</span><select class="fas-inp">${opts}</select></div><div><span class="fas-lbl">ЧАСОВ</span><input type="number" step="0.25" class="fas-inp" placeholder="0"></div><button onclick="this.parentElement.remove()" style="background:#fee2e2;color:red;border:none;border-radius:6px;height:34px;font-weight:900">✕</button></div>`);
+    };
     window.addFasOutRow=function(){const i=Date.now()+Math.random().toString().slice(2,7);let opts='<option value="">Продукт...</option>';gP('Готовая').forEach(p=>opts+=`<option value="${esc(p)}">${esc(p)}</option>`);let pkOpts='<option value="">Пакет...</option>';const pkSet=new Set(["300x400","370x500","400x500","420x550"]);if(data['Пакеты'])Object.values(data['Пакеты']).forEach(v=>{if(v.name)pkSet.add(v.name.replace(/(\d)\s*[хХ]\s*(\d)/g, '$1x$2'))});Array.from(pkSet).sort().forEach(p=>pkOpts+=`<option value="${esc(p)}">${esc(p)}</option>`);gID('fasOutRows').insertAdjacentHTML('beforeend',`<div class="fas-row-out" id="fo_${i}"><select id="on_${i}" class="fas-inp">${opts}</select><input type="number" id="oq_${i}" class="fas-inp" placeholder="шт"><select id="os_${i}" class="fas-inp">${pkOpts}</select><button onclick="this.parentElement.remove()" style="background:red;color:white;border:none;border-radius:6px;height:32px;font-weight:900">✕</button></div>`);};
 
 window.previewFas=function(){
@@ -3924,6 +3940,18 @@ window.previewFas=function(){
     let salaryFasRate = parseFloat(costSet.salaryFas) || 0;
     let salCost = pkTotal * salaryFasRate;
 
+    // Доп. работники (по часам, ставка из табеля за эту дату)
+    const helpers = []; let helperCost = 0, helperDet = '';
+    Array.from(document.querySelectorAll('#fasHelpRows > div')).forEach(r => {
+        const hn = r.querySelector('select').value, hh = parseFloat(String(r.querySelector('input').value).replace(',', '.')) || 0;
+        if (hn && hh > 0) {
+            const rt = window.workerHourRate(hn, d), c = Math.round(hh * rt * 100) / 100;
+            helpers.push({ name: hn, hours: hh, rate: rt, cost: c }); helperCost += c;
+            helperDet += `<div style="display:flex;justify-content:space-between;font-size:10px;color:${rt>0?'#64748b':'#dc2626'};padding-left:8px"><span>- ${esc(hn)}${rt>0?'':' (нет ставки!)'}:</span><span>${hh}ч × ${rt.toFixed(2)} = ${c.toFixed(2)}</span></div>`;
+        }
+    });
+    salCost += helperCost;
+
     const netCost = rawCost + packCost + totalPackCost + energyCost + salCost;
     const costPerItem = pkTotal > 0 ? (netCost / pkTotal).toFixed(2) : 0;
 
@@ -3949,6 +3977,7 @@ window.previewFas=function(){
         <div style="font-size:11px; display:flex; justify-content:space-between;"><span>Упаковка:</span><span>${(packCost + totalPackCost).toFixed(2)} грн</span></div>
         <div style="font-size:11px; display:flex; justify-content:space-between;"><span>Эл-гия:</span><span>${energyCost.toFixed(2)} грн</span></div>
         <div style="font-size:11px; display:flex; justify-content:space-between;"><span>Зарплата:</span><span>${salCost.toFixed(2)} грн</span></div>
+        ${helperDet}
         <div style="font-weight:900; font-size:13px; display:flex; justify-content:space-between; margin-top:5px; border-top:1px solid #ca8a04; padding-top:4px;">
             <span>СЕБЕСТОИМОСТЬ 1 ПАЧКИ:</span><span style="color:#dc2626">${costPerItem} грн</span>
         </div>
@@ -3985,6 +4014,7 @@ window.previewFas=function(){
                 cTherm: cTherm, 
                 energyCost: energyCost, 
                 salCost: salCost,
+                helpers: helpers, helperCost: helperCost, salDet: helperDet,
                 rawDet: rawDet, packDet: packDet, lightDet: lightDet // НОВОЕ СЮДА!
             };
             
