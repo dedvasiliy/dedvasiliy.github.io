@@ -2663,19 +2663,19 @@ window.docInvInfo=function(id){
     const v=data.ArchInvoices&&data.ArchInvoices[id];if(!v)return null;
     const dt=new Date(v.date),dd=String(dt.getDate()).padStart(2,'0'),mm=dt.getMonth(),yy=dt.getFullYear();
     const isBN=v.priceMode==='bn',cur=v.currency||'UAH',isUSD=(cur==='USD'||cur==='$');
-    const rows=[];let netKg=0,qtySum=0,totNoVat=0;
+    const rows=[];let netKg=0,qtySum=0,totNoVat=0,places=0;
     (v.items||[]).forEach(it=>{
         const p=it.split('|'),nm=p[0],q=parseFloat(p[1])||0,un=p[2]||'',price=parseFloat(p[4])||0,sum=parseFloat(p[5])||0;
         let pr=price,sNo=sum,sV=sum;
         if(isBN&&!isUSD){pr=Math.round(price/1.2*100)/100;sNo=Math.round(pr*q*100)/100;sV=Math.round(sNo*1.2*100)/100;}
         let kg=0;if(un==='кг')kg=q;else{const m=nm.match(/\/\s*([0-9]+[.,]?[0-9]*)/);if(m)kg=q*parseFloat(m[1].replace(',','.'));}
-        netKg+=kg;qtySum+=q;totNoVat=Math.round((totNoVat+(isBN&&!isUSD?sNo:sum))*100)/100;
+        netKg+=kg;qtySum+=q;places+=(un==='кг')?Math.ceil(q/25-1e-9):q;totNoVat=Math.round((totNoVat+(isBN&&!isUSD?sNo:sum))*100)/100;
         rows.push({name:getPrintName(nm),orig:nm,q,un,pr,sV:(isBN&&!isUSD)?sV:sum,kg});
     });
     let vat=0,total=parseFloat(v.totalSum||0);
     if(isBN&&!isUSD){vat=Math.round(totNoVat*0.2*100)/100;total=Math.round((totNoVat+vat)*100)/100;}
     const gross=(v.loadWeight&&v.loadWeight>0)?v.loadWeight:netKg;
-    return {v,id,dd,mm,yy,dStr:dd+'.'+String(mm+1).padStart(2,'0')+'.'+yy,rows,netKg,qtySum,total,vat,gross,cur,isUSD};
+    return {v,id,dd,mm,yy,dStr:dd+'.'+String(mm+1).padStart(2,'0')+'.'+yy,rows,netKg,qtySum,places,total,vat,gross,cur,isUSD};
 };
 
 /* ---------- ТТН ---------- */
@@ -2747,7 +2747,7 @@ window.openTTN=function(id){
     const I=window.docInvInfo(id);if(!I)return;window._ttnI=I;
     const s=window.docLoad('ttnSet',window.ttnDefaults),edr=window.docLoad('ttnEdr',{}),v=I.v;
     const inp=(i,lbl,val,fl)=>'<div style="flex:'+(fl||1)+';min-width:130px"><div style="font-size:10px;font-weight:800;color:#64748b">'+lbl+'</div><input type="text" id="tt_'+i+'" value="'+esc(val)+'" oninput="ttnRefresh()" style="width:100%;box-sizing:border-box;padding:7px;font-size:13px;margin:0"></div>';
-    const places=I.blank?'':I.qtySum;
+    const places=I.blank?'':I.places;
     let h='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'
     +inp('num','№ ТТН',I.blank?'':'Р'+(v.num||''))+inp('d','День',I.dd,0.4)+inp('m','Місяць',window.docMonthGen[I.mm])+inp('y','Рік',I.yy,0.5)
     +inp('place','Місце складання',s.place)+inp('car','Автомобіль',s.car)+inp('trailer','Причіп',s.trailer)+inp('kind','Вид перевезень',s.kind)
