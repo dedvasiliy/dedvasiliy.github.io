@@ -6842,15 +6842,17 @@ window.getRegInHTML = function(isPrint) {
     let invoices = [];
     let allItems = [];
 
-    const processArchive = (arch, sourceName) => {
+    const processArchive = (arch, sourceName, isPackSrc) => {
         if (!arch) return;
         Object.values(arch).forEach(v => {
             const dt = (v.date || '').split('T')[0];
             if (dt >= dFrom && dt <= dTo) {
-                let supplierName = sourceName === 'Внутренние' ? 'Свое производство' : (v.supplier || v.client || 'Неизвестно');
+                // Приходы упаковки (ArchPackIn) с поставщиком или суммой - это покупки, а не своё производство
+                const isPackRec = !!isPackSrc && !!((v.supplier || v.client) || parseFloat(v.totalSum || 0) > 0);
+                let supplierName = isPackRec ? (v.supplier || v.client || 'Неизвестно') : (sourceName === 'Внутренние' ? 'Свое производство' : (v.supplier || v.client || 'Неизвестно'));
                 if (supplierName === 'Фасовка') sourceName = 'Внутренние'; 
                 
-                const isInternal = (supplierName === 'Свое производство' || supplierName === 'Фасовка' || sourceName === 'Внутренние');
+                const isInternal = !isPackRec && (supplierName === 'Свое производство' || supplierName === 'Фасовка' || sourceName === 'Внутренние');
                 
                 if (fSource === 'Внешние' && isInternal) return;
                 if (fSource === 'Внутренние' && !isInternal) return;
@@ -6940,7 +6942,7 @@ window.getRegInHTML = function(isPrint) {
                 if (fItem === 'ALL' || invMatchItem) {
                     let invCopy = Object.assign({}, v);
                     invCopy.computedSupplier = supplierName;
-                    invCopy.isInternal = isInternal;
+                    invCopy.isInternal = isInternal; invCopy.isPack = isPackRec;
                     
                     // Общая сумма накладной. Берем totalSum. Если это Б/Н и totalSum не содержит НДС (что вряд ли, но на всякий случай)
                     let tSum = parseFloat(v.totalSum || 0);
@@ -6955,7 +6957,7 @@ window.getRegInHTML = function(isPrint) {
     };
 
     processArchive(data.ArchIncoming, 'Внешние');
-    processArchive(data.ArchPackIn, 'Внутренние');
+    processArchive(data.ArchPackIn, 'Внутренние', true);
 
     if (!invoices.length && !allItems.length) { alert('Нет данных по этим фильтрам'); return null; }
 
@@ -6985,8 +6987,9 @@ window.getRegInHTML = function(isPrint) {
             const tot = list.reduce((s, v) => s + (parseFloat(v.displaySum) || 0), 0);
             return `<div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; border-bottom: 2px solid ${textColor === 'inherit' ? '#334155' : '#000'}; margin: 12px 0 4px; padding-bottom: 2px; break-after: avoid;"><span>${t} (${list.length})</span><span>${tot.toFixed(2)}</span></div>`;
         };
-        const ext = invoices.filter(v => !v.isInternal), inn = invoices.filter(v => v.isInternal);
+        const ext = invoices.filter(v => !v.isInternal && !v.isPack), pack = invoices.filter(v => v.isPack), inn = invoices.filter(v => v.isInternal);
         if (ext.length) { h += blockHead('ПОКУПНАЯ ПРОДУКЦИЯ И СЫРЬЁ', ext) + renderRows(ext); }
+        if (pack.length) { h += blockHead('УПАКОВКА', pack) + renderRows(pack); }
         if (inn.length) { h += blockHead('СВОЁ ПРОИЗВОДСТВО', inn) + renderRows(inn); }
     } else {
         const groups = {};
