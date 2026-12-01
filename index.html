@@ -97,7 +97,8 @@ input:focus,select:focus{border-color:var(--p);background:#f8fafc;outline:2px so
 .dr-hint {font-size:10px; color:#64748b; font-weight:800; text-align:right;}
 #print-view{display:none;background:#fff;width:100%;height:100%;position:fixed;top:0;left:0;z-index:9999;padding:10px;overflow-y:auto;color:#000}
 @media print{
-  html, body { height: auto !important; overflow: visible !important; margin: 0; padding: 0; }
+  html, body { height: auto !important; overflow: visible !important; margin: 0 !important; padding: 0; }
+  body { max-width: none !important; width: auto !important; }
   body > * { display: none !important; }
   #print-view { display: block !important; position: relative !important; width: 100%; height: auto !important; margin: 0; padding: 0; overflow: visible !important; }
   *::-webkit-scrollbar { display: none !important; }
