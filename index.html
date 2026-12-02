@@ -2869,7 +2869,7 @@ window.printMorningSet = async function() {
         // 1. карточки цехов
         if (wantCards) {
             brk();
-            let sec = '', cnt = 0;
+            const cardList = []; let cnt = 0;
             const grab = (dbKey, renderFn, title) => {
                 const all = data[dbKey] || {}, sub = {};
                 Object.keys(all).forEach(id => { const v = all[id]; if (v && String(v.date || '').split('T')[0] === d) sub[id] = v; });
@@ -2877,21 +2877,22 @@ window.printMorningSet = async function() {
                 const saved = data[dbKey]; data[dbKey] = sub;
                 const box = document.createElement('div');
                 try { renderFn(box); } finally { data[dbKey] = saved; }
-                let cards = '';
                 box.querySelectorAll('.conf-report').forEach(card => {
                     const cl = card.cloneNode(true);
                     const act = cl.querySelector('.card-actions'); if (act) act.remove();
                     cl.querySelectorAll('details').forEach(x => x.setAttribute('open', 'open'));
-                    cards += `<div style="border:1px solid #888;border-radius:6px;padding:6px;margin-bottom:8px;break-inside:avoid;font-size:11px">${cl.innerHTML.replace(/▾/g, '')}</div>`;
+                    cardList.push(`<div style="border:1px solid #888;border-radius:6px;padding:5px;overflow:hidden;font-size:10px;box-sizing:border-box">${cl.innerHTML.replace(/▾/g, '')}</div>`);
                     cnt++;
                 });
-                if (cards) sec += `<div style="font-weight:900;font-size:14px;margin:10px 0 5px;border-bottom:2px solid #000">${title}</div><div style="column-count:2;column-gap:10px">${cards}</div>`;
             };
             try { grab('Krup_Report', c => window.rWorkshopList(c, 'KRUP'), 'КРУПОРУШКА'); } catch (e) { warn.push('Крупорушка'); }
             try { grab('Vibro_Report', c => window.rWorkshopList(c, 'VIBRO'), 'ВИБРОСТОЛ'); } catch (e) { warn.push('Вибростол'); }
             try { grab('ZSHM_Report', c => window.rWorkshopList(c, 'ZSHM'), 'ЗШМ'); } catch (e) { warn.push('ЗШМ'); }
             try { grab('Фасовка', c => rFas(c), 'ФАСОВКА'); } catch (e) { warn.push('Фасовка'); }
-            html += `<div style="text-align:center;font-weight:900;font-size:16px">КАРТОЧКИ ЦЕХОВ ЗА ${dd}</div>` + (cnt ? sec : `<div style="text-align:center;padding:20px;color:#555">За эту дату карточек нет</div>`);
+            if (!cnt) html += `<div style="text-align:center;padding:20px;color:#555">За ${dd} карточек цехов нет</div>`;
+            for (let i = 0; i < cardList.length; i += 4) {
+                html += `<div style="${i ? 'break-before:page;' : ''}height:272mm;overflow:hidden"><div style="text-align:center;font-weight:900;font-size:12px;margin-bottom:4px">КАРТОЧКИ ЦЕХОВ ЗА ${dd} (${Math.floor(i / 4) + 1}/${Math.ceil(cardList.length / 4)})</div><div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px;height:262mm">${cardList.slice(i, i + 4).join('')}</div></div>`;
+            }
         }
 
         // 2. дневной отчет
