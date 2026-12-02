@@ -5914,10 +5914,10 @@ window.openRationPayout = function(name, monthKey) {
     <div style="text-align:right;font-weight:900;font-size:14px;color:var(--p);margin-top:10px;padding-top:10px;border-top:1px solid #cbd5e1;">
         ИТОГО СУММА: <span id="ratTotalSum">0</span> ₴
     </div>
-    <div style="font-size:10px;color:#64748b;margin-top:5px;">* Сумма пайка нигде не учитывается, только для отчета.</div>
+    <div style="font-size:10px;color:#64748b;margin-top:5px;">* Бесплатно 200 ₴ в месяц на человека. Всё сверх лимита удерживается с З/П как перебор.</div>
     <button class="btn-main" style="margin-top:15px;background:#0d9488;" onclick="execRationPayout('${esc(name)}', '${monthKey}')">ВЫДАТЬ ПАЁК</button>`;
     
-    gID('mT').innerText = 'ВЫДАЧА ПАЙКА (БЕЗ СПИСАНИЯ З/П)';
+    gID('mT').innerText = 'ВЫДАЧА ПАЙКА (ЛИМИТ 200 ₴/МЕС)';
     gID('mB').innerHTML = h;
     gID('mdl').style.display = 'flex';
     
@@ -5999,7 +5999,15 @@ window.execRationPayout = async function(name, monthKey) {
         };
     }
     
-    if(!confirm('Списать ПАЁК со склада (позиций: ' + rows.length + ')?\\nНа общую сумму: ' + totalSum + ' ₴\\n\\nБаланс З/П затронут НЕ БУДЕТ.\\nПодтверждаете?')) return;
+    const RATION_LIMIT = 200;
+    let prevRation = 0;
+    Object.values(data.Timesheet || {}).forEach(t => {
+        if (t.isPayout && t.payoutType === 'Паёк' && t.name === name && t.forMonth === monthKey) prevRation += parseFloat(t.rationTotal) || 0;
+    });
+    const overSum = +(Math.max(0, prevRation + totalSum - RATION_LIMIT) - Math.max(0, prevRation - RATION_LIMIT)).toFixed(2);
+    const freeLeft = +Math.max(0, RATION_LIMIT - prevRation).toFixed(2);
+    const rationMsg = 'Списать ПАЁК со склада (позиций: ' + rows.length + ')?\\nНа общую сумму: ' + totalSum + ' ₴\\n\\nБесплатный лимит на месяц: ' + RATION_LIMIT + ' ₴ (уже взято: ' + prevRation + ' ₴, осталось: ' + freeLeft + ' ₴)\\n' + (overSum > 0 ? 'ПЕРЕБОР: ' + overSum + ' ₴ будет удержан с З/П.' : 'С З/П ничего не удерживается.') + '\\nПодтверждаете?';
+    if(!confirm(rationMsg)) return;
     
     showLoad();
     try {
@@ -6012,15 +6020,29 @@ window.execRationPayout = async function(name, monthKey) {
             payoutType: 'Паёк',
             goodsDetails: itemsList.join('<br>'),
             rationTotal: totalSum,
+            rationOver: overSum,
             payoutAmount: 0, 
             forMonth: monthKey,
             ts: tsStr
         };
+        if (overSum > 0) {
+            u['/Timesheet/' + db.child('Timesheet').push().key] = {
+                date: dStr,
+                name: name,
+                isPayout: true,
+                payoutType: 'Товар под З/П',
+                goodsDetails: '⚠ ПЕРЕБОР ЗА ПАЁК (лимит ' + RATION_LIMIT + ' ₴ в месяц): ' + overSum + ' ₴ из ' + totalSum + ' ₴<br>' + itemsList.join('<br>'),
+                payoutAmount: overSum,
+                rationOver: true,
+                forMonth: monthKey,
+                ts: tsStr
+            };
+        }
         
         await db.update(u);
         hideLoad();
         closeModal();
-        alert('Паёк успешно выдан!');
+        alert(overSum > 0 ? 'Паёк выдан. Перебор ' + overSum + ' ₴ удержан с З/П.' : 'Паёк успешно выдан!');
     } catch(e) {
         hideLoad();
         alert(e.message);
@@ -6080,7 +6102,7 @@ window.openRationsReport = function(forceYear, forceMonth) {
                     <span style="font-weight:900;color:#0f172a;font-size:12px;">${esc(v.name)}</span>
                 </div>
                 <div style="font-size:11px;font-weight:bold;color:#0d9488;margin-bottom:4px;line-height:1.5;">${details}</div>
-                <div style="text-align:right;font-size:12px;font-weight:900;color:#0d9488;border-top:1px dashed #cbd5e1;padding-top:4px;">Сумма пайка: ${Number(amt).toFixed(2)} ₴</div>
+                <div style="text-align:right;font-size:12px;font-weight:900;color:#0d9488;border-top:1px dashed #cbd5e1;padding-top:4px;">Сумма пайка: ${Number(amt).toFixed(2)} ₴${v.rationOver>0?` <span style="color:#dc2626">(перебор ${v.rationOver} ₴ удержан с З/П)</span>`:''}</div>
             </div>`;
         });
     }
@@ -6137,7 +6159,7 @@ window.printRationsReport = function(year, month) {
         html += `<tr>
             <td>${dFormat}</td>
             <td><b>${esc(v.name)}</b></td>
-            <td>${details}</td>
+            <td>${details}${v.rationOver>0?`<br><b>Перебор ${v.rationOver} ₴ удержан с З/П</b>`:''}</td>
             <td>${amount}</td>
         </tr>`;
     });
@@ -6204,20 +6226,19 @@ window.openGoodsReport = function(forceYear, forceMonth) {
     if (list.length === 0) {
         h += '<div style="text-align:center;padding:20px;color:#64748b;font-weight:900;">В этом месяце товары не выдавались</div>';
     } else {
-        list.forEach(v => {
-            let dArr = v.date.split('-'); 
-            let dFormat = `${dArr[2]}.${dArr[1]}.${dArr[0]}`; 
-            
-            let details = v.goodsDetails ? v.goodsDetails : v.payoutType.replace('Товар: ', '');
-            
-            h += `<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px;margin-bottom:5px;">
-                <div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b;margin-bottom:4px;border-bottom:1px dashed #cbd5e1;padding-bottom:2px;">
-                    <span>${dFormat}</span>
-                    <span style="font-weight:900;color:#0f172a;font-size:12px;">${esc(v.name)}</span>
-                </div>
-                <div style="font-size:11px;font-weight:bold;color:#0369a1;margin-bottom:4px;line-height:1.5;">${details}</div>
-                <div style="text-align:right;font-size:12px;font-weight:900;color:#dc2626;border-top:1px dashed #cbd5e1;padding-top:4px;">Итого удержано: ${v.payoutAmount} ₴</div>
-            </div>`;
+        const byP = {};
+        list.forEach(v => { (byP[v.name] = byP[v.name] || []).push(v); });
+        Object.keys(byP).sort().forEach(nm => {
+            const recs = byP[nm].sort((x, y) => String(x.date).localeCompare(String(y.date)) || String(x.ts || '').localeCompare(String(y.ts || '')));
+            let tot = 0, lines = '';
+            recs.forEach(v => {
+                const dArr = v.date.split('-');
+                const dFormat = `${dArr[2]}.${dArr[1]}`;
+                const details = v.goodsDetails ? v.goodsDetails : v.payoutType.replace('Товар: ', '');
+                const am = parseFloat(v.payoutAmount) || 0; tot += am;
+                lines += `<div style="border-bottom:1px dashed #cbd5e1;padding:3px 0"><div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b"><b>${dFormat}</b><b style="color:#dc2626">${am} ₴</b></div><div style="font-size:11px;font-weight:bold;color:${v.rationOver?'#b91c1c':'#0369a1'};line-height:1.4">${details}</div></div>`;
+            });
+            h += `<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px;margin-bottom:8px;"><div style="font-weight:900;color:#0f172a;font-size:13px;border-bottom:1px solid #cbd5e1;padding-bottom:3px;margin-bottom:2px">${esc(nm)}</div>${lines}<div style="text-align:right;font-size:12px;font-weight:900;color:#dc2626;padding-top:4px;">Итого удержано: ${+tot.toFixed(2)} ₴</div></div>`;
         });
     }
     
@@ -6271,19 +6292,21 @@ window.printGoodsReport = function(year, month) {
         </tr>`;
     
     let totalSum = 0;
-    list.forEach(v => {
-        let dArr = v.date.split('-'); 
-        let dFormat = `${dArr[2]}.${dArr[1]}.${dArr[0]}`; 
-        let details = v.goodsDetails ? v.goodsDetails : v.payoutType.replace('Товар: ', '');
-        let amount = parseFloat(v.payoutAmount) || 0;
-        totalSum += amount;
-        
-        html += `<tr>
-            <td>${dFormat}</td>
-            <td><b>${esc(v.name)}</b></td>
-            <td>${details}</td>
-            <td>${amount}</td>
-        </tr>`;
+    const byP = {};
+    list.forEach(v => { (byP[v.name] = byP[v.name] || []).push(v); });
+    Object.keys(byP).sort().forEach(nm => {
+        const recs = byP[nm].sort((x, y) => String(x.date).localeCompare(String(y.date)) || String(x.ts || '').localeCompare(String(y.ts || '')));
+        let tot = 0;
+        html += `<tr><td colspan="4" style="background:#e5e5e5"><b>${esc(nm)}</b></td></tr>`;
+        recs.forEach(v => {
+            const dArr = v.date.split('-');
+            const dFormat = `${dArr[2]}.${dArr[1]}.${dArr[0]}`;
+            const details = v.goodsDetails ? v.goodsDetails : v.payoutType.replace('Товар: ', '');
+            const amount = parseFloat(v.payoutAmount) || 0; tot += amount;
+            html += `<tr><td>${dFormat}</td><td></td><td>${details}</td><td>${amount}</td></tr>`;
+        });
+        totalSum += tot;
+        html += `<tr><td colspan="3" class="print-total">Итого ${esc(nm)}:</td><td><b>${+tot.toFixed(2)}</b></td></tr>`;
     });
 
     html += `<tr><td colspan="3" class="print-total">ИТОГО УДЕРЖАНО:</td><td><b>${totalSum}</b></td></tr>
