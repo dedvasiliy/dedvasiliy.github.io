@@ -559,6 +559,7 @@ function renderHome(){
   <div class="dash-item" onclick="setCat('ProdSub')"><span>🛠️ ПРОИЗВОДСТВО</span></div>
   <div class="dash-item" onclick="setCat('Timesheet')"><span>📅 ТАБЕЛЬ</span></div>
   <div class="dash-item" onclick="setCat('Consolidated')"><span>📊 СВОДНЫЙ</span></div>
+  <div class="dash-item" onclick="openModal('morningSet')"><span>🖨️ УТРЕННИЙ КОМПЛЕКТ</span></div>
   <div class="dash-item" onclick="openDocsMenu()"><span>🖨️ ДОКУМЕНТЫ (ТТН / ДЕКЛАРАЦИЯ)</span></div>
     <div class="dash-item" onclick="setCat('Analytics')"><span>📈 АНАЛИТИКА</span></div>
           <div class="dash-item" style="border:2px solid #ca8a04;color:#ca8a04" onclick="setCat('Finances')"><span>💰 ФИНАНСЫ</span></div>
@@ -2847,6 +2848,84 @@ window.openDocsMenu=function(){
     gID('mT').innerText='ДОКУМЕНТЫ';gID('mdl').style.display='flex';
 };
 
+/* ===== УТРЕННИЙ КОМПЛЕКТ: карточки цехов + дневной отчет + сводный остатков одной кнопкой ===== */
+window.printMorningSet = async function() {
+    const d = gID('msDate') ? gID('msDate').value : '';
+    if (!d) return alert('Выберите дату');
+    const wantCards = gID('msCards').checked, wantDay = gID('msDay').checked, wantStock = gID('msStock').checked;
+    if (!wantCards && !wantDay && !wantStock) return alert('Отметьте, что печатать');
+    showLoad();
+    const warn = [];
+    try {
+        // данные должны быть загружены
+        const need = ['Готовая','Stock_DV','WeightStock','Stock_Feed','Stock_Raw','Stock_Semi','Пленка','Пакеты','Скотч 360 грамм','Мешки','Нитки','Этикетка','Стрейч пленка','Термо лента','ArchInvoices','ArchIncoming','ArchPackIn','Фасовка','Krup_Report','Vibro_Report','ZSHM_Report','Timesheet','Workers','PriceList'];
+        ensureData(need);
+        for (let i = 0; i < 40 && need.some(k => data[k] === undefined); i++) await new Promise(r => setTimeout(r, 150));
+        const dd = d.split('-').reverse().join('.');
+        let html = `<div style="font-family:sans-serif;color:#000">`;
+        let first = true;
+        const brk = () => { if (!first) html += `<div style="break-before:page"></div>`; first = false; };
+
+        // 1. карточки цехов
+        if (wantCards) {
+            brk();
+            let sec = '', cnt = 0;
+            const grab = (dbKey, renderFn, title) => {
+                const all = data[dbKey] || {}, sub = {};
+                Object.keys(all).forEach(id => { const v = all[id]; if (v && String(v.date || '').split('T')[0] === d) sub[id] = v; });
+                if (!Object.keys(sub).length) return;
+                const saved = data[dbKey]; data[dbKey] = sub;
+                const box = document.createElement('div');
+                try { renderFn(box); } finally { data[dbKey] = saved; }
+                let cards = '';
+                box.querySelectorAll('.conf-report').forEach(card => {
+                    const cl = card.cloneNode(true);
+                    const act = cl.querySelector('.card-actions'); if (act) act.remove();
+                    cl.querySelectorAll('details').forEach(x => x.setAttribute('open', 'open'));
+                    cards += `<div style="border:1px solid #888;border-radius:6px;padding:6px;margin-bottom:8px;break-inside:avoid;font-size:11px">${cl.innerHTML.replace(/▾/g, '')}</div>`;
+                    cnt++;
+                });
+                if (cards) sec += `<div style="font-weight:900;font-size:14px;margin:10px 0 5px;border-bottom:2px solid #000">${title}</div><div style="column-count:2;column-gap:10px">${cards}</div>`;
+            };
+            try { grab('Krup_Report', c => window.rWorkshopList(c, 'KRUP'), 'КРУПОРУШКА'); } catch (e) { warn.push('Крупорушка'); }
+            try { grab('Vibro_Report', c => window.rWorkshopList(c, 'VIBRO'), 'ВИБРОСТОЛ'); } catch (e) { warn.push('Вибростол'); }
+            try { grab('ZSHM_Report', c => window.rWorkshopList(c, 'ZSHM'), 'ЗШМ'); } catch (e) { warn.push('ЗШМ'); }
+            try { grab('Фасовка', c => rFas(c), 'ФАСОВКА'); } catch (e) { warn.push('Фасовка'); }
+            html += `<div style="text-align:center;font-weight:900;font-size:16px">КАРТОЧКИ ЦЕХОВ ЗА ${dd}</div>` + (cnt ? sec : `<div style="text-align:center;padding:20px;color:#555">За эту дату карточек нет</div>`);
+        }
+
+        // 2. дневной отчет
+        if (wantDay) {
+            try {
+                const inp = document.createElement('input'); inp.id = 'repDate'; inp.value = d; inp.style.display = 'none'; document.body.appendChild(inp);
+                const pvOld = gID('print-view').innerHTML;
+                try { genDayReport(); } finally { inp.remove(); }
+                const dayHtml = gID('print-view').innerHTML; gID('print-view').innerHTML = pvOld;
+                brk(); html += dayHtml;
+            } catch (e) { warn.push('Дневной отчет'); }
+        }
+
+        // 3. сводный остатков
+        if (wantStock) {
+            try {
+                window._msCapture = true; window._msHtml = '';
+                try { window.printConsolidated(); } finally { window._msCapture = false; }
+                if (window._msHtml) { brk(); html += window._msHtml; }
+            } catch (e) { warn.push('Сводный остатков'); }
+        }
+
+        html += `</div>`;
+        hideLoad();
+        closeModal();
+        gID('print-view').innerHTML = html;
+        if (warn.length) alert('Не удалось собрать: ' + warn.join(', ') + '. Остальное напечатается.');
+        setTimeout(() => window.print(), 300);
+    } catch (e) {
+        hideLoad();
+        alert('Ошибка: ' + (e && e.message ? e.message : e));
+    }
+};
+
 window.reprintInv=function(id){
     const v=data.ArchInvoices[id];
     if(!v)return;
@@ -3139,6 +3218,7 @@ m.innerHTML=`<div id="shipBuilder"><div style="background:#f8fafc;padding:5px;bo
       setTimeout(()=>{addWsMainRow();addWsOutRow('DV');},50);
      }
      else if(t==='corr'){h.innerText='КОРРЕКЦИЯ';corrCtx={cat:a,name:b};m.innerHTML=`<div style="text-align:center;font-weight:900">${esc(b)}</div><div>ДАТА <input type="date" id="cD" value="${d}"></div><div>НОВЫЙ ОСТАТОК <input type="number" id="cA"></div><div>ПРИЧИНА <input type="text" id="cR"></div><button class="btn-main" onclick="sCorr()">СОХРАНИТЬ</button><div style="margin-top:10px;border-top:1px dashed #ccc"><button class="btn-main" style="background:#fff;color:#333;border:1px solid #ccc" onclick="renameItem('${esc(b)}','${a}')">ПЕРЕИМЕНОВАТЬ</button><button class="btn-main" style="background:#fee2e2;color:red" onclick="delItemBatch('${esc(b)}','${a}')">УДАЛИТЬ КАРТОЧКУ</button></div>`}
+     else if(t==='morningSet'){h.innerText='УТРЕННИЙ КОМПЛЕКТ';const yy=new Date();yy.setDate(yy.getDate()-1);const yd=yy.getFullYear()+'-'+String(yy.getMonth()+1).padStart(2,'0')+'-'+String(yy.getDate()).padStart(2,'0');m.innerHTML=`<div class="fas-card"><span class="fas-lbl">ЗА КАКОЙ ДЕНЬ</span><input type="date" id="msDate" class="fas-inp" value="${yd}"></div><label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:15px"><input type="checkbox" id="msCards" checked style="width:20px;height:20px"> Карточки цехов и фасовки</label><label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:15px"><input type="checkbox" id="msDay" checked style="width:20px;height:20px"> Дневной отчет</label><label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:15px"><input type="checkbox" id="msStock" checked style="width:20px;height:20px"> Сводный отчет остатков</label><button class="btn-main" onclick="printMorningSet()">🖨️ ПЕЧАТЬ КОМПЛЕКТА</button>`}
      else if(t==='dayRep'){h.innerText='ДНЕВНОЙ ОТЧЕТ';m.innerHTML=`<div>ДАТА <input type="date" id="repDate" value="${d}"></div><button class="btn-main" onclick="genDayReport()">СФОРМИРОВАТЬ</button>`}
      else if(t==='monthRep'){h.innerText='МЕСЯЧНЫЙ ОТЧЕТ';m.innerHTML=`<div>МЕСЯЦ <input type="month" id="repMth"></div><button class="btn-main" onclick="genMonthReport()">СФОРМИРОВАТЬ</button>`}
 else if(t==='regOut'){
@@ -6309,7 +6389,7 @@ window.delWorker = async function(id) {
         function rPriceList(c){if(!isAdmin){c.innerHTML='<div style="text-align:center;padding:20px">Только для админа</div>';return}const d=data.PriceList||{},cats={'Фасованная продукция':[],'Покупная продукция':[],'ДВ вес':[],'Отходы производства':[],'Прочее':[]};const g=new Set();if(data.Готовая)Object.values(data.Готовая).forEach(x=>g.add(x.name));const w=new Set();if(data.WeightStock)Object.values(data.WeightStock).forEach(x=>w.add(x.name));const dv=new Set();if(data.Stock_DV)Object.values(data.Stock_DV).forEach(x=>dv.add(x.name));const f=new Set();if(data.Stock_Feed)Object.values(data.Stock_Feed).forEach(x=>f.add(x.name));Object.entries(d).forEach(([i,v])=>{if(g.has(v.name))cats['Фасованная продукция'].push({i,v});else if(w.has(v.name))cats['Покупная продукция'].push({i,v});else if(dv.has(v.name))cats['ДВ вес'].push({i,v});else if(f.has(v.name))cats['Отходы производства'].push({i,v});else cats['Прочее'].push({i,v});});let h=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px"><button class="btn-main" onclick="openAddPrice()" style="margin:0">+ ТОВАР В ПРАЙС</button><button class="btn-main" onclick="printPriceList()" style="background:#0f172a;margin:0">🖨️ ПЕЧАТЬ ПРАЙСА</button></div>`;Object.keys(cats).forEach(k=>{if(cats[k].length){h+=`<div class="cat-head">${k}</div>`;cats[k].sort((a,b)=>a.v.name.localeCompare(b.v.name)).forEach(({i,v})=>{let p_opt=v.priceOpt||(v.price||0);let p_bn=v.priceBN||p_opt;h+=`<div class="j-card" style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:900">${esc(v.name)}</div>${v.printName?`<div style="font-size:10px;color:#0369a1">Печать: ${esc(v.printName)}</div>`:''}<div style="font-size:11px;color:#666">Опт: <span style="color:var(--p);font-weight:900">${p_opt}</span> | Розн: <span style="color:var(--s);font-weight:900">${v.priceRoz||0}</span> | Б/Н: <span style="color:#dc2626;font-weight:900">${p_bn}</span></div></div><div><button onclick="editPrice('${i}','${esc(v.name)}','${esc(v.printName||'')}',${p_opt},${v.priceRoz||0},${p_bn})" style="background:#eef2ff;border:none;padding:5px 10px;border-radius:5px;margin-right:5px">✏️</button><button onclick="delPrice('${i}')" style="background:#fee2e2;color:red;border:none;padding:5px 10px;border-radius:5px">🗑️</button></div></div>`});}});c.innerHTML=h;}
                 function rConsolidated(c){let h=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:15px"><button class="btn-main" onclick="openModal('dayRep')" style="background:#0f172a;font-size:10px;margin:0">ДНЕВНОЙ</button><button class="btn-main" onclick="openModal('monthRep')" style="background:#0f172a;font-size:10px;margin:0">МЕСЯЧНЫЙ</button><button class="btn-main" onclick="printConsolidated()" style="background:var(--s);font-size:10px;margin:0">🖨️ ПЕЧАТЬ</button><button class="btn-main" onclick="shareConsolidated()" style="background:#2563eb;font-size:10px;margin:0">📤 ОТПРАВИТЬ</button></div>`;const r={};stockCatsAll.forEach(cat=>{if(data[cat]){Object.values(data[cat]).forEach(v=>{if(v.name){if(!r[cat])r[cat]={};r[cat][v.name]=(r[cat][v.name]||0)+v.amount;}})}});const drawCat=(name,key)=>{if(!r[key])return '';let ch=`<div class="cat-head">${name}</div><div class="item-grid compact-grid" style="grid-template-columns:1fr 1fr">`,has=!1;Object.keys(r[key]).sort().forEach(n=>{const v=r[key][n];if(Math.abs(v)>0.1){has=!0;ch+=`<div class="item-card"><div class="item-title">${esc(n)}</div><div class="item-qty ${v>=0?'val-pos':'val-neg'}">${Math.round(v)}</div></div>`}});ch+='</div>';return has?ch:'';};h+=drawCat('Фасованная продукция','Готовая')+drawCat('Покупная продукция','WeightStock')+drawCat('ДВ вес','Stock_DV')+drawCat('Отходы производства','Stock_Feed')+drawCat('Сырье','Stock_Raw')+drawCat('П/Ф','Stock_Semi');const pk={'Пленка':'Пленка','Пакеты':'Пакеты','Скотч 360 грамм':'Скотч','Мешки':'Мешки','Нитки':'Нитки','Этикетка':'Этикетка','Стрейч пленка':'Стрейч пленка','Термо лента':'Термо лента'};Object.keys(pk).forEach(k=>{if(r[k]){let ph=`<div class="cat-head">${pk[k]}</div><div class="item-grid compact-grid" style="grid-template-columns:1fr 1fr">`,hp=!1;Object.keys(r[k]).sort().forEach(n=>{const v=r[k][n];if(Math.abs(v)>0.1){hp=!0;ph+=`<div class="item-card"><div class="item-title">${esc(n)}</div><div class="item-qty ${v>=0?'val-pos':'val-neg'}">${(k==='Пленка'||k==='Скотч 360 грамм')?v.toFixed(2):Math.round(v)}</div></div>`}});ph+='</div>';if(hp)h+=ph;}});if(isAdmin)h+=`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:20px"><button class="btn-main" onclick="openModal('arch')" style="background:red;font-size:10px;padding:8px 2px">СВЕРТЫВАНИЕ</button><button class="btn-main" onclick="openModal('closeMonth')" style="background:orange;color:#000;font-size:10px;padding:8px 2px">ЗАКРЫТЬ МЕС.</button><button class="btn-main" onclick="openModal('invCheck')" style="background:#dc2626;font-size:10px;padding:8px 2px">ПЕРЕУЧЕТ</button></div>`;c.innerHTML=h;}
 
-        window.printConsolidated=function(){const r={};stockCatsAll.forEach(cat=>{if(data[cat]){Object.values(data[cat]).forEach(v=>{if(v.name){if(!r[cat])r[cat]={};r[cat][v.name]=(r[cat][v.name]||0)+v.amount}})}});const bL=(t,k,u)=>{if(!r[k])return '';let i=Object.keys(r[k]).sort().filter(n=>Math.abs(r[k][n])>0.1).map(n=>{let val=(k==='Пленка'||k==='Скотч 360 грамм')?r[k][n].toFixed(2):Math.round(r[k][n]);return `<div style="display:flex;align-items:baseline;font-size:12px;margin-bottom:1px;line-height:1.1"><span>${esc(n)}</span><span style="flex-grow:1;border-bottom:1px dotted #999;margin:0 5px;position:relative;top:-4px;min-width:20px"></span><b style="white-space:nowrap">${val}${u}</b></div>`;});if(!i.length)return '';return `<div style="font-size:14px;font-weight:bold;margin-top:3px;margin-bottom:3px;line-height:1.0;text-transform:uppercase">${t}:</div>`+i.join('');};const bnBlock=()=>{try{window._bnRows=[];rBnStock({set innerHTML(v){}});const rows=window._bnRows||[];if(!rows.length)return '';const many=rows.length>26;const rowHtml=r=>`<div style="display:flex;align-items:baseline;font-size:${many?11:12}px;line-height:${many?1.0:1.05};margin:0"><span>${esc(String(r.n).replace(/\s*\(сырьё\)$/,''))}</span><span style="flex-grow:1;border-bottom:1px dotted #999;margin:0 4px;position:relative;top:-3px;min-width:10px"></span><b style="white-space:nowrap">${Math.round(r.kg)}кг${r.pk?' / '+Math.round(r.pcs)+'шт':''}</b></div>`;const hd=t=>`<div style="font-size:14px;font-weight:bold;margin-top:3px;margin-bottom:3px;line-height:1.0;text-transform:uppercase">${t}:</div>`;const pr=rows.filter(r=>!r.raw), rw=rows.filter(r=>r.raw);return (pr.length?hd('Остатки Б/Н')+pr.map(rowHtml).join(''):'')+(rw.length?hd('Сырьё Б/Н')+rw.map(rowHtml).join(''):'');}catch(e){return '';}};let L=bL('Фасованная продукция','Готовая','шт')+bL('Покупная продукция','WeightStock','кг')+bL('ДВ вес','Stock_DV','кг')+bL('Отходы производства','Stock_Feed','кг')+bnBlock();let R=bL('П/Ф','Stock_Semi','кг')+bL('Сырье','Stock_Raw','кг');const pk={'Пленка':{n:'Пленка',u:'кг'},'Пакеты':{n:'Пакеты',u:'шт'},'Скотч 360 грамм':{n:'Скотч',u:'шт'},'Мешки':{n:'Мешки',u:'шт'},'Нитки':{n:'Нитки',u:'шт'},'Этикетка':{n:'Этикетка',u:'шт'},'Стрейч пленка':{n:'Стрейч пленка',u:'шт'},'Термо лента':{n:'Термо лента',u:'шт'}};Object.keys(pk).forEach(k=>{R+=bL(pk[k].n,k,pk[k].u)});let ds=new Date().toLocaleDateString('ru-RU');let h=`<div style="text-align:center;font-weight:900;font-size:16px;margin-bottom:5px;color:#000">СВОДНЫЙ ОТЧЕТ ОСТАТКОВ (${ds})</div><div style="display:flex;justify-content:flex-start;width:100%;gap:100px;color:#000"><div style="width:max-content">${L}</div><div style="width:max-content">${R}</div></div>`;gID('print-view').innerHTML=h;window.print();}
+        window.printConsolidated=function(){const r={};stockCatsAll.forEach(cat=>{if(data[cat]){Object.values(data[cat]).forEach(v=>{if(v.name){if(!r[cat])r[cat]={};r[cat][v.name]=(r[cat][v.name]||0)+v.amount}})}});const bL=(t,k,u)=>{if(!r[k])return '';let i=Object.keys(r[k]).sort().filter(n=>Math.abs(r[k][n])>0.1).map(n=>{let val=(k==='Пленка'||k==='Скотч 360 грамм')?r[k][n].toFixed(2):Math.round(r[k][n]);return `<div style="display:flex;align-items:baseline;font-size:12px;margin-bottom:1px;line-height:1.1"><span>${esc(n)}</span><span style="flex-grow:1;border-bottom:1px dotted #999;margin:0 5px;position:relative;top:-4px;min-width:20px"></span><b style="white-space:nowrap">${val}${u}</b></div>`;});if(!i.length)return '';return `<div style="font-size:14px;font-weight:bold;margin-top:3px;margin-bottom:3px;line-height:1.0;text-transform:uppercase">${t}:</div>`+i.join('');};const bnBlock=()=>{try{window._bnRows=[];rBnStock({set innerHTML(v){}});const rows=window._bnRows||[];if(!rows.length)return '';const many=rows.length>26;const rowHtml=r=>`<div style="display:flex;align-items:baseline;font-size:${many?11:12}px;line-height:${many?1.0:1.05};margin:0"><span>${esc(String(r.n).replace(/\s*\(сырьё\)$/,''))}</span><span style="flex-grow:1;border-bottom:1px dotted #999;margin:0 4px;position:relative;top:-3px;min-width:10px"></span><b style="white-space:nowrap">${Math.round(r.kg)}кг${r.pk?' / '+Math.round(r.pcs)+'шт':''}</b></div>`;const hd=t=>`<div style="font-size:14px;font-weight:bold;margin-top:3px;margin-bottom:3px;line-height:1.0;text-transform:uppercase">${t}:</div>`;const pr=rows.filter(r=>!r.raw), rw=rows.filter(r=>r.raw);return (pr.length?hd('Остатки Б/Н')+pr.map(rowHtml).join(''):'')+(rw.length?hd('Сырьё Б/Н')+rw.map(rowHtml).join(''):'');}catch(e){return '';}};let L=bL('Фасованная продукция','Готовая','шт')+bL('Покупная продукция','WeightStock','кг')+bL('ДВ вес','Stock_DV','кг')+bL('Отходы производства','Stock_Feed','кг')+bnBlock();let R=bL('П/Ф','Stock_Semi','кг')+bL('Сырье','Stock_Raw','кг');const pk={'Пленка':{n:'Пленка',u:'кг'},'Пакеты':{n:'Пакеты',u:'шт'},'Скотч 360 грамм':{n:'Скотч',u:'шт'},'Мешки':{n:'Мешки',u:'шт'},'Нитки':{n:'Нитки',u:'шт'},'Этикетка':{n:'Этикетка',u:'шт'},'Стрейч пленка':{n:'Стрейч пленка',u:'шт'},'Термо лента':{n:'Термо лента',u:'шт'}};Object.keys(pk).forEach(k=>{R+=bL(pk[k].n,k,pk[k].u)});let ds=new Date().toLocaleDateString('ru-RU');let h=`<div style="text-align:center;font-weight:900;font-size:16px;margin-bottom:5px;color:#000">СВОДНЫЙ ОТЧЕТ ОСТАТКОВ (${ds})</div><div style="display:flex;justify-content:flex-start;width:100%;gap:100px;color:#000"><div style="width:max-content">${L}</div><div style="width:max-content">${R}</div></div>`;if(window._msCapture){window._msHtml=h;return h;}gID('print-view').innerHTML=h;window.print();}
 
         window.shareConsolidated=function(){const r={};stockCatsAll.forEach(cat=>{if(data[cat]){Object.values(data[cat]).forEach(v=>{if(v.name){if(!r[cat])r[cat]={};r[cat][v.name]=(r[cat][v.name]||0)+v.amount}})}});const bL=(t,k,u)=>{if(!r[k])return '';let i=Object.keys(r[k]).sort().filter(n=>Math.abs(r[k][n])>0.1);if(!i.length)return '';let txt=`\n[ ${t.toUpperCase()} ]\n`;i.forEach(n=>{let val=(k==='Пленка'||k==='Скотч 360 грамм')?r[k][n].toFixed(2):Math.round(r[k][n]);txt+=` • ${n}: ${val} ${u}\n`;});return txt;};let ds=new Date().toLocaleDateString('ru-RU');let fullText=`📊 СВОДНЫЙ ОТЧЕТ ОСТАТКОВ (${ds})\n`;fullText+=bL('Фасованная продукция','Готовая','шт');fullText+=bL('Покупная продукция','WeightStock','кг');fullText+=bL('ДВ вес','Stock_DV','кг');fullText+=bL('Отходы производства','Stock_Feed','кг');fullText+=bL('П/Ф','Stock_Semi','кг');fullText+=bL('Сырье','Stock_Raw','кг');const pk={'Пленка':{n:'Пленка',u:'кг'},'Пакеты':{n:'Пакеты',u:'шт'},'Скотч 360 грамм':{n:'Скотч',u:'шт'},'Мешки':{n:'Мешки',u:'шт'},'Нитки':{n:'Нитки',u:'шт'},'Этикетка':{n:'Этикетка',u:'шт'},'Стрейч пленка':{n:'Стрейч пленка',u:'шт'},'Термо лента':{n:'Термо лента',u:'шт'}};Object.keys(pk).forEach(k=>{fullText+=bL(pk[k].n,k,pk[k].u)});if(navigator.share){navigator.share({title:'Сводный отчет',text:fullText}).catch(e=>console.log(e));}else{const el=document.createElement('textarea');el.value=fullText;document.body.appendChild(el);el.select();document.execCommand('copy');document.body.removeChild(el);alert('Отчет скопирован! Теперь вставьте его в Вайбер или Телеграм.');}}
 
