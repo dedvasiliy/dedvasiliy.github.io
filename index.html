@@ -2487,7 +2487,7 @@ window.printWorkshopCard = function(id) {
                 let u=v.category==='Пленка'?'кг':'шт';
                 itmsHtml = `<div style="font-size:12px;display:flex;justify-content:space-between"><span>${esc(v.name)}</span><span style="font-weight:bold">${v.amount}${u}</span></div>`;
             }
-            return `<div class="j-card" onclick="viewPackInvoice('${v.id}')" style="cursor:pointer;"><div class="j-head" style="display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding-bottom:4px"><span>${v.date.split('T')[0].split('-').reverse().join('.')}</span><span>№${esc(v.num)||'-'}</span></div><div style="font-size:13px;margin:5px 0;color:var(--p);font-weight:900">${esc(v.supplier)||'-'}</div>${itmsHtml}<div style="font-size:10px;color:#64748b;margin-top:4px;display:flex;justify-content:space-between"><span>${!v.items && v.price>0 ? 'Цена: ' + parseFloat(v.price).toFixed(2) + ' грн' : ''}</span><span>Сумма: ${v.totalSum>0?parseFloat(v.totalSum).toFixed(2):'-'} грн</span></div>${isAdmin?`<button onclick="event.stopPropagation();delRec('ArchPackIn','${v.id}')" style="color:red;border:1px solid #fee2e2;background:#fee2e2;border-radius:6px;padding:4px;margin-top:8px;width:100%;font-weight:900">УДАЛИТЬ НАКЛАДНУЮ</button>`:''}</div>`;
+            return `<div class="j-card" onclick="viewPackInvoice('${v.id}')" style="cursor:pointer;"><div class="j-head" style="display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding-bottom:4px"><span>${v.date.split('T')[0].split('-').reverse().join('.')}</span><span>№${esc(v.num)||'-'}${v.pt==='bn'?' (Б/Н)':''}</span></div><div style="font-size:13px;margin:5px 0;color:var(--p);font-weight:900">${esc(v.supplier)||'-'}</div>${itmsHtml}<div style="font-size:10px;color:#64748b;margin-top:4px;display:flex;justify-content:space-between"><span>${!v.items && v.price>0 ? 'Цена: ' + parseFloat(v.price).toFixed(2) + ' грн' : ''}</span><span>Сумма: ${v.totalSum>0?parseFloat(v.totalSum).toFixed(2):'-'} грн</span></div>${isAdmin?`<button onclick="event.stopPropagation();delRec('ArchPackIn','${v.id}')" style="color:red;border:1px solid #fee2e2;background:#fee2e2;border-radius:6px;padding:4px;margin-top:8px;width:100%;font-weight:900">УДАЛИТЬ НАКЛАДНУЮ</button>`:''}</div>`;
         });
     }
 
@@ -2509,7 +2509,7 @@ window.printWorkshopCard = function(id) {
             tbody = `<tr><td style="text-align:center">1</td><td>${esc(v.name)}</td><td style="text-align:center">${w}</td><td style="text-align:center">${defU}</td><td style="text-align:center">${prc>0?prc.toFixed(2):'-'}</td><td style="text-align:center">${sum>0?sum.toFixed(2):'-'}</td></tr>`;
         }
         
-        let h=`<div id="shipPrev"><div style="text-align:center;font-weight:900">Прибуткова накладна № ${esc(v.num)||'---'} від ${dStr} р.</div><div style="font-size:12px;margin-top:5px;line-height:1.4"><span class="pr-lbl">Від:</span> <span class="pr-val">${esc(v.supplier)||'-'}</span></div><table style="width:100%;font-size:11px;border-collapse:collapse;margin-top:5px" border="1"><thead><tr style="background:#eee"><th>№</th><th>Товар</th><th>К-ть</th><th>Од.</th><th>Ціна</th><th>Сума</th></tr></thead><tbody>${tbody}<tr><td colspan="4" style="border:none"></td><td style="text-align:right;border:none;font-weight:bold;padding-right:5px">Всього:</td><td style="text-align:center;border:2px solid #000;font-weight:bold">${totalSum>0?totalSum.toFixed(2):'-'}</td></tr></tbody></table><div style="display:flex;justify-content:space-between;margin-top:20px;font-size:12px"><div>Відвантажив: _____________</div><div>Прийняв: _____________</div></div></div>`;
+        let h=`<div id="shipPrev"><div style="text-align:center;font-weight:900">Прибуткова накладна № ${esc(v.num)||'---'} від ${dStr} р. ${v.pt==='bn'?'(Б/Н)':''}</div><div style="font-size:12px;margin-top:5px;line-height:1.4"><span class="pr-lbl">Від:</span> <span class="pr-val">${esc(v.supplier)||'-'}</span></div><table style="width:100%;font-size:11px;border-collapse:collapse;margin-top:5px" border="1"><thead><tr style="background:#eee"><th>№</th><th>Товар</th><th>К-ть</th><th>Од.</th><th>Ціна${v.pt==='bn'?' (без ПДВ)':''}</th><th>Сума${v.pt==='bn'?' (без ПДВ)':''}</th></tr></thead><tbody>${tbody}${v.pt==='bn'?`<tr><td colspan="4" style="border:none"></td><td style="text-align:right;border:none;padding-right:5px">Разом:</td><td style="text-align:center;font-weight:bold">${(parseFloat(v.totalNoVat)||0).toFixed(2)}</td></tr><tr><td colspan="4" style="border:none"></td><td style="text-align:right;border:none;padding-right:5px">Сума ПДВ:</td><td style="text-align:center;font-weight:bold">${(parseFloat(v.vatSum)||0).toFixed(2)}</td></tr><tr><td colspan="4" style="border:none"></td><td style="text-align:right;border:none;font-weight:bold;padding-right:5px">Усього з ПДВ:</td><td style="text-align:center;border:2px solid #000;font-weight:bold">${totalSum>0?totalSum.toFixed(2):'-'}</td></tr>`:`<tr><td colspan="4" style="border:none"></td><td style="text-align:right;border:none;font-weight:bold;padding-right:5px">Всього:</td><td style="text-align:center;border:2px solid #000;font-weight:bold">${totalSum>0?totalSum.toFixed(2):'-'}</td></tr>`}</tbody></table><div style="display:flex;justify-content:space-between;margin-top:20px;font-size:12px"><div>Відвантажив: _____________</div><div>Прийняв: _____________</div></div></div>`;
         
         gID('mB').innerHTML=h;gID('mT').innerText='НАКЛАДНА НА УПАКОВКУ';gID('mdl').style.display='flex';
     };
@@ -3204,7 +3204,7 @@ m.innerHTML=`<div id="shipBuilder"><div style="background:#f8fafc;padding:5px;bo
 
      else if(t==='addMatPack'){
         h.innerText='ПРИХОД МАТЕРИАЛОВ (УПАКОВКИ)';
-        m.innerHTML=`<div class="grid-2x2" style="margin-bottom:10px;align-items:end"><div><span class="lbl-small">ДАТА</span><input type="date" id="pD" value="${d}"></div><div><span class="lbl-small">НАКЛ №</span><input type="text" id="pNum"></div><div style="grid-column: span 2"><span class="lbl-small">ПОСТАВЩИК</span>${makeSmart('pS',gPackS(),'Выберите...')}</div></div><div class="z-head">ТОВАРЫ В НАКЛАДНОЙ</div><div id="packRows"></div><button class="btn-main" onclick="addPackRow()" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px">+ ДОБАВИТЬ ПОЗИЦИЮ</button><button class="btn-main" onclick="sPack()">СОХРАНИТЬ ПРИХОД</button>`;
+        m.innerHTML=`<div class="grid-2x2" style="margin-bottom:10px;align-items:end"><div><span class="lbl-small">ДАТА</span><input type="date" id="pD" value="${d}"></div><div><span class="lbl-small">НАКЛ №</span><input type="text" id="pNum"></div><div style="grid-column: span 2"><span class="lbl-small">ПОСТАВЩИК</span>${makeSmart('pS',gPackS(),'Выберите...')}</div></div><div style="display:flex;gap:6px;margin-bottom:8px;align-items:center"><select id="pPT" class="fas-inp" style="flex:1;margin:0" onchange="gID('pVatBox').style.display=this.value==='bn'?'flex':'none';updPackTot()"><option value="cash">Наличные</option><option value="bn">Безнал Б/Н (цена без НДС)</option></select><div id="pVatBox" style="display:none;align-items:center;gap:3px;font-size:12px;font-weight:900">НДС<input type="number" id="pVat" class="fas-inp" value="20" style="width:55px;margin:0" oninput="updPackTot()">%</div></div><div class="z-head">ТОВАРЫ В НАКЛАДНОЙ</div><div id="packRows" oninput="updPackTot()"></div><div id="pTot" style="text-align:right;font-size:12px;font-weight:900;color:var(--p);margin-bottom:8px"></div><button class="btn-main" onclick="addPackRow()" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px">+ ДОБАВИТЬ ПОЗИЦИЮ</button><button class="btn-main" onclick="sPack()">СОХРАНИТЬ ПРИХОД</button>`;
         setTimeout(addPackRow, 100);
      }
 
@@ -3784,6 +3784,15 @@ async function sRawInc(){
             }
         }
         if (!items.length) return alert('Добавьте хотя бы один товар с количеством!');
+        const isBN = gID('pPT') && gID('pPT').value === 'bn';
+        const vr = isBN ? ((parseFloat(gID('pVat').value) || 0) / 100) : 0;
+        let totalNoVat = totalSum, vatSum = 0;
+        if (isBN) {
+            items.forEach(it => { it.pVat = Math.round(it.p * (1 + vr) * 100) / 100; it.sVat = Math.round(it.s * (1 + vr) * 100) / 100; });
+            totalNoVat = Math.round(totalSum * 100) / 100;
+            vatSum = Math.round(totalSum * vr * 100) / 100;
+            totalSum = Math.round((totalNoVat + vatSum) * 100) / 100;
+        }
         
         showLoad();
         try {
@@ -3799,13 +3808,14 @@ async function sRawInc(){
                 items: items,
                 ts: tsStr
             };
+            if (isBN) { Object.assign(u['/ArchPackIn/'+k], { pt: 'bn', payType: 'bn', vatRate: vr, totalNoVat: totalNoVat, vatSum: vatSum }); }
             
             items.forEach(it => {
                 u['/'+it.cat+'/'+db.child(it.cat).push().key] = {
                     name: it.n,
                     amount: it.a,
                     date: d,
-                    note: it.p > 0 ? `Приход (по ${it.p} грн)` : 'Приход',
+                    note: it.p > 0 ? (isBN ? `Приход Б/Н (по ${it.pVat} грн с НДС)` : `Приход (по ${it.p} грн)`) : 'Приход',
                     fLink: k,
                     ts: tsStr
                 };
@@ -3821,6 +3831,15 @@ async function sRawInc(){
         }
     };
 
+    window.updPackTot = function() {
+        const el = gID('pTot'); if (!el) return;
+        const bn = gID('pPT') && gID('pPT').value === 'bn';
+        const r = (parseFloat(gID('pVat') && gID('pVat').value) || 0) / 100;
+        let sum = 0;
+        for (const x of gID('packRows').children) { const i = x.id.split('_')[1]; sum += (parseFloat(gID('pa_'+i).value) || 0) * (parseFloat(gID('pp_'+i).value) || 0); }
+        if (!sum) { el.innerText = ''; return; }
+        el.innerHTML = bn ? `Без НДС: ${sum.toFixed(2)} · НДС: ${(sum*r).toFixed(2)} · <span style="color:#dc2626">Всего: ${(sum*(1+r)).toFixed(2)} грн</span>` : `Итого: ${sum.toFixed(2)} грн`;
+    };
     window.addPackRow = function() {
         const i = Date.now() + Math.random().toString().slice(2,7);
         gID('packRows').insertAdjacentHTML('beforeend', `<div class="fas-row-out" id="pr_${i}" style="grid-template-columns: 1.5fr 2fr 60px 60px 30px; margin-bottom:5px; align-items:center;">
@@ -4764,7 +4783,7 @@ window.calcAvgPrice = function(itemName, category) {
                     let isMatch = (cleanName(it.n) === cleanItemName);
                     if (isMatch && it.a > 0 && it.p > 0) {
                         let price = parseFloat(it.p);
-                        if (inv.pt === 'bn') price = price * 1.2;
+                        if (inv.pt === 'bn') price = (parseFloat(it.pVat) > 0) ? parseFloat(it.pVat) : price * (1 + (parseFloat(inv.vatRate) || 0.2));
                         incs.push({ d: inv.date, p: price, a: parseFloat(it.a) });
                     }
                 });
@@ -4772,7 +4791,7 @@ window.calcAvgPrice = function(itemName, category) {
                 let isMatch = (cleanName(inv.name) === cleanItemName);
                 if (isMatch && inv.amount > 0 && inv.price > 0) {
                     let price = parseFloat(inv.price);
-                    if (inv.pt === 'bn') price = price * 1.2;
+                    if (inv.pt === 'bn') price = price * (1 + (parseFloat(inv.vatRate) || 0.2));
                     incs.push({ d: inv.date, p: price, a: parseFloat(inv.amount) });
                 }
             }
