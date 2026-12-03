@@ -4635,13 +4635,14 @@ function genDayReport(){
                 let total = parseFloat(v.totalSum) || 0;
                 let cur = v.currency || 'UAH';
                 let isUSD = (cur === 'USD' || cur === '$');
+                const ck = (v.payType === 'bn' ? 'bn::' : 'cash::') + client;
                 if(total > 0){
                     if(isUSD){
-                        if(!rSalesUSD[client]) rSalesUSD[client] = 0;
-                        rSalesUSD[client] += total;
+                        if(!rSalesUSD[ck]) rSalesUSD[ck] = 0;
+                        rSalesUSD[ck] += total;
                     } else {
-                        if(!rSalesUAH[client]) rSalesUAH[client] = 0;
-                        rSalesUAH[client] += total;
+                        if(!rSalesUAH[ck]) rSalesUAH[ck] = 0;
+                        rSalesUAH[ck] += total;
                     }
                 }
             }
@@ -4687,24 +4688,25 @@ function genDayReport(){
     let totalSalesUAH = 0;
     let totalSalesUSD = 0;
 
-    Object.keys(rSalesUAH).sort().forEach(client => {
-        let val = rSalesUAH[client];
-        totalSalesUAH += val;
-        blockSales += `<div class="dr-row"><div class="dr-left" style="width:100%; display:flex; justify-content:space-between; align-items:center;"><span class="dr-name">${esc(client)}</span><span class="dr-qty">${val.toFixed(2)} грн</span></div></div>`;
-    });
-    Object.keys(rSalesUSD).sort().forEach(client => {
-        let val = rSalesUSD[client];
-        totalSalesUSD += val;
-        blockSales += `<div class="dr-row"><div class="dr-left" style="width:100%; display:flex; justify-content:space-between; align-items:center;"><span class="dr-name">${esc(client)}</span><span class="dr-qty">${val.toFixed(2)} $</span></div></div>`;
-    });
+    const splitK = k => { const bn = k.startsWith('bn::'); return { bn, name: k.replace(/^(bn|cash)::/, '') }; };
+    const salesRow = (k, val, sym) => {
+        const o = splitK(k);
+        const badge = o.bn ? ' <b style="font-size:0.85em;border:1px solid currentColor;border-radius:3px;padding:0 3px">Б/Н</b>' : '';
+        return `<div class="dr-row"><div class="dr-left" style="width:100%; display:flex; justify-content:space-between; align-items:center;"><span class="dr-name">${esc(o.name)}${badge}</span><span class="dr-qty">${val.toFixed(2)} ${sym}</span></div></div>`;
+    };
+    let bnUAH = 0, cashUAH = 0, bnUSD = 0, cashUSD = 0;
+    const sortSales = obj => Object.keys(obj).sort((x, y) => { const a = splitK(x), b = splitK(y); return a.name.localeCompare(b.name, 'ru') || (a.bn - b.bn); });
+    sortSales(rSalesUAH).forEach(k => { const val = rSalesUAH[k]; totalSalesUAH += val; if (splitK(k).bn) bnUAH += val; else cashUAH += val; blockSales += salesRow(k, val, 'грн'); });
+    sortSales(rSalesUSD).forEach(k => { const val = rSalesUSD[k]; totalSalesUSD += val; if (splitK(k).bn) bnUSD += val; else cashUSD += val; blockSales += salesRow(k, val, '$'); });
+    const totRow = (label, val, sym, top) => `<div class="dr-row" style="${top ? 'border-top:1px solid #cbd5e1; margin-top:5px; padding-top:2px;' : ''}"><div class="dr-left" style="width:100%; display:flex; justify-content:space-between; align-items:center;"><span class="dr-name" style="font-weight:900;">${label}</span><span class="dr-qty" style="font-weight:900;">${val.toFixed(2)} ${sym}</span></div></div>`;
 
     let scrSales = '', prtSales = '';
     if (blockSales) {
         if(totalSalesUAH > 0) {
-            blockSales += `<div class="dr-row" style="border-top:1px solid #cbd5e1; margin-top:5px; padding-top:2px;"><div class="dr-left" style="width:100%; display:flex; justify-content:space-between; align-items:center;"><span class="dr-name" style="font-weight:900;">ИТОГО (ГРН):</span><span class="dr-qty" style="font-weight:900;">${totalSalesUAH.toFixed(2)} грн</span></div></div>`;
+            blockSales += totRow('НАЛИЧНЫЕ (ГРН):', cashUAH, 'грн', true) + totRow('БЕЗНАЛ Б/Н (ГРН):', bnUAH, 'грн', false) + totRow('ИТОГО (ГРН):', totalSalesUAH, 'грн', true);
         }
         if(totalSalesUSD > 0) {
-            blockSales += `<div class="dr-row" style="border-top:1px solid #cbd5e1; margin-top:5px; padding-top:2px;"><div class="dr-left" style="width:100%; display:flex; justify-content:space-between; align-items:center;"><span class="dr-name" style="font-weight:900;">ИТОГО (USD):</span><span class="dr-qty" style="font-weight:900;">${totalSalesUSD.toFixed(2)} $</span></div></div>`;
+            blockSales += totRow('НАЛИЧНЫЕ (USD):', cashUSD, '$', true) + totRow('БЕЗНАЛ Б/Н (USD):', bnUSD, '$', false) + totRow('ИТОГО (USD):', totalSalesUSD, '$', true);
         }
         scrSales = `<div class="dr-card"><div class="dr-sec">СУММЫ ПО КЛИЕНТАМ:</div><div style="margin-bottom:15px;">${blockSales}</div></div>`;
         prtSales = `<div class="dr-sec" style="margin-top:15px;">СУММЫ ПО КЛИЕНТАМ:</div><div style="margin-bottom:15px;">${blockSales}</div>`;
