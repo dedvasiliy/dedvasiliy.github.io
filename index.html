@@ -4635,7 +4635,7 @@ function genDayReport(){
                 let total = parseFloat(v.totalSum) || 0;
                 let cur = v.currency || 'UAH';
                 let isUSD = (cur === 'USD' || cur === '$');
-                const ck = (v.payType === 'bn' ? 'bn::' : 'cash::') + client;
+                const ck = ((v.priceMode === 'bn' || v.isBN || v.payType === 'bn') ? 'bn::' : 'cash::') + client;
                 if(total > 0){
                     if(isUSD){
                         if(!rSalesUSD[ck]) rSalesUSD[ck] = 0;
