@@ -2511,7 +2511,7 @@ window.printWorkshopCard = function(id) {
         
         let h=`<div id="shipPrev"><div style="text-align:center;font-weight:900">Прибуткова накладна № ${esc(v.num)||'---'} від ${dStr} р. ${v.pt==='bn'?'(Б/Н)':''}</div><div style="font-size:12px;margin-top:5px;line-height:1.4"><span class="pr-lbl">Від:</span> <span class="pr-val">${esc(v.supplier)||'-'}</span></div><table style="width:100%;font-size:11px;border-collapse:collapse;margin-top:5px" border="1"><thead><tr style="background:#eee"><th>№</th><th>Товар</th><th>К-ть</th><th>Од.</th><th>Ціна${v.pt==='bn'?' (без ПДВ)':''}</th><th>Сума${v.pt==='bn'?' (без ПДВ)':''}</th></tr></thead><tbody>${tbody}${v.pt==='bn'?`<tr><td colspan="4" style="border:none"></td><td style="text-align:right;border:none;padding-right:5px">Разом:</td><td style="text-align:center;font-weight:bold">${(parseFloat(v.totalNoVat)||0).toFixed(2)}</td></tr><tr><td colspan="4" style="border:none"></td><td style="text-align:right;border:none;padding-right:5px">Сума ПДВ:</td><td style="text-align:center;font-weight:bold">${(parseFloat(v.vatSum)||0).toFixed(2)}</td></tr><tr><td colspan="4" style="border:none"></td><td style="text-align:right;border:none;font-weight:bold;padding-right:5px">Усього з ПДВ:</td><td style="text-align:center;border:2px solid #000;font-weight:bold">${totalSum>0?totalSum.toFixed(2):'-'}</td></tr>`:`<tr><td colspan="4" style="border:none"></td><td style="text-align:right;border:none;font-weight:bold;padding-right:5px">Всього:</td><td style="text-align:center;border:2px solid #000;font-weight:bold">${totalSum>0?totalSum.toFixed(2):'-'}</td></tr>`}</tbody></table><div style="display:flex;justify-content:space-between;margin-top:20px;font-size:12px"><div>Відвантажив: _____________</div><div>Прийняв: _____________</div></div></div>`;
         
-        gID('mB').innerHTML=h;gID('mT').innerText='НАКЛАДНА НА УПАКОВКУ';gID('mdl').style.display='flex';
+        gID('mB').innerHTML=h+`<div style="margin-top:12px"><button class="btn-main" onclick="editPackInvoice('${id}')" style="background:#ca8a04;margin:0">✏️ ИЗМЕНИТЬ</button></div>`;gID('mT').innerText='НАКЛАДНА НА УПАКОВКУ';gID('mdl').style.display='flex';
     };
 
     function rNameGroup(list, renderRowFn, isIncoming) {
@@ -3832,6 +3832,103 @@ async function sRawInc(){
         }
     };
 
+
+window.editPackInvoice = function(id) {
+    const v = data.ArchPackIn && data.ArchPackIn[id];
+    if (!v) return;
+    let items;
+    if (v.items) items = v.items.map(it => ({ cat: it.cat, n: it.n, a: parseFloat(it.a) || 0, p: parseFloat(it.p) || 0 }));
+    else items = [{ cat: v.category, n: v.name, a: parseFloat(v.amount) || 0, p: parseFloat(v.price) || 0 }];
+    window.currentEditPack = { id, orig: JSON.parse(JSON.stringify(v)), items };
+    renderEditPackForm();
+};
+window.renderEditPackForm = function() {
+    const d = window.currentEditPack, v = d.orig, bn = v.pt === 'bn' || v.payType === 'bn';
+    let rate = parseFloat(v.vatRate); if (!(rate > 0)) rate = 0.2;
+    let h = `<div style="font-weight:900;text-align:center;margin-bottom:10px;color:var(--p)">РЕДАКТИРОВАНИЕ ПРИХОДА УПАКОВКИ${bn ? ' (Б/Н)' : ''}</div>
+    <div class="grid-2"><div><span class="lbl-small">ДАТА</span><input type="date" class="fas-inp" id="epDate" value="${v.date ? v.date.split('T')[0] : ''}"></div>
+    <div><span class="lbl-small">НАКЛ №</span><input type="text" class="fas-inp" id="epNum" value="${esc(v.num || '')}"></div></div>
+    <div style="margin-top:6px"><span class="lbl-small">ПОСТАВЩИК</span><input type="text" class="fas-inp" id="epSup" value="${esc(v.supplier || '')}"></div>
+    ${bn ? `<div style="margin-top:6px"><span class="lbl-small">СТАВКА ПДВ, % (цены без ПДВ)</span><input type="number" class="fas-inp" id="epVat" value="${Math.round(rate * 1000) / 10}" oninput="calcEditPack()"></div>` : ''}
+    <div class="z-head">ПОЗИЦИИ</div><div id="epItems">`;
+    d.items.forEach((it, i) => {
+        h += `<div class="j-card" style="padding:8px;margin-bottom:5px"><div style="font-weight:900;font-size:12px;margin-bottom:5px">${esc(it.n)} <span style="font-size:9px;color:#64748b">(${esc(it.cat)})</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 30px;gap:5px;align-items:end"><div><span class="lbl-small">КОЛ-ВО</span><input type="number" class="fas-inp" id="ep_a_${i}" value="${it.a}" oninput="calcEditPack()"></div>
+        <div><span class="lbl-small">ЦЕНА${bn ? ' БЕЗ ПДВ' : ''}</span><input type="number" class="fas-inp" id="ep_p_${i}" value="${it.p}" oninput="calcEditPack()"></div>
+        <button onclick="removeEditPackItem(${i})" style="background:#fee2e2;color:red;border:none;border-radius:6px;height:32px;font-weight:900">✕</button></div></div>`;
+    });
+    h += `</div><div id="epTot" style="text-align:right;font-size:12px;font-weight:900;color:var(--p);margin:6px 0"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px"><button class="btn-main" onclick="viewPackInvoice('${d.id}')" style="background:#64748b;margin:0">⬅ ОТМЕНА</button><button class="btn-main" onclick="saveEditPack()" style="background:#10b981;margin:0">💾 СОХРАНИТЬ</button></div>`;
+    gID('mB').innerHTML = h; gID('mT').innerText = 'РЕДАКТИРОВАНИЕ'; calcEditPack();
+};
+window.calcEditPack = function() {
+    const d = window.currentEditPack, bn = d.orig.pt === 'bn' || d.orig.payType === 'bn';
+    let sum = 0;
+    d.items.forEach((it, i) => {
+        const a = gID('ep_a_' + i), p = gID('ep_p_' + i);
+        if (a && p) { it.a = parseFloat(a.value) || 0; it.p = parseFloat(p.value) || 0; }
+        sum += it.a * it.p;
+    });
+    const el = gID('epTot'); if (!el) return;
+    const r = bn ? ((parseFloat(gID('epVat') && gID('epVat').value) || 0) / 100) : 0;
+    el.innerHTML = !sum ? '' : bn ? `Без ПДВ: ${sum.toFixed(2)} · ПДВ: ${(sum * r).toFixed(2)} · <span style="color:#dc2626">Всього: ${(sum * (1 + r)).toFixed(2)} грн</span>` : `Итого: ${sum.toFixed(2)} грн`;
+};
+window.removeEditPackItem = function(i) {
+    if (!confirm('Удалить позицию из прихода? Остаток на складе уменьшится.')) return;
+    calcEditPack();
+    window.currentEditPack.items.splice(i, 1);
+    renderEditPackForm();
+};
+window.saveEditPack = async function() {
+    const d = window.currentEditPack;
+    calcEditPack();
+    const dateVal = gID('epDate').value;
+    if (!dateVal) return alert('Укажите дату!');
+    if (!d.items.length) return alert('В накладной должна остаться хотя бы одна позиция.');
+    if (!confirm('Сохранить изменения и скорректировать остатки на складе?')) return;
+    showLoad();
+    try {
+        const u = {}, dIso = dateVal + 'T12:00:00Z', tsStr = new Date().toISOString();
+        const bn = d.orig.pt === 'bn' || d.orig.payType === 'bn';
+        const sup = gID('epSup').value;
+        let totalSum = 0;
+        d.items.forEach(it => { it.s = it.a * it.p; totalSum += it.s; });
+        const items = d.items.map(it => ({ cat: it.cat, n: it.n, a: it.a, p: it.p, s: it.s }));
+        u[`/ArchPackIn/${d.id}/date`] = dIso;
+        u[`/ArchPackIn/${d.id}/num`] = gID('epNum').value;
+        u[`/ArchPackIn/${d.id}/supplier`] = sup;
+        if (bn) {
+            let rate = (parseFloat(String(gID('epVat').value).replace(',', '.')) || 0) / 100;
+            if (!(rate >= 0)) rate = 0.2;
+            let noVat = 0;
+            items.forEach(it => { it.pVat = Math.round(it.p * (1 + rate) * 100) / 100; it.sVat = Math.round(it.s * (1 + rate) * 100) / 100; noVat += it.s; });
+            noVat = Math.round(noVat * 100) / 100;
+            const vat = Math.round(noVat * rate * 100) / 100;
+            totalSum = Math.round((noVat + vat) * 100) / 100;
+            u[`/ArchPackIn/${d.id}/totalNoVat`] = noVat; u[`/ArchPackIn/${d.id}/vatSum`] = vat; u[`/ArchPackIn/${d.id}/vatRate`] = rate;
+        } else { totalSum = Math.round(totalSum * 100) / 100; }
+        u[`/ArchPackIn/${d.id}/items`] = items;
+        u[`/ArchPackIn/${d.id}/totalSum`] = totalSum;
+        if (!d.orig.items) { ['name', 'amount', 'price', 'category'].forEach(k => u[`/ArchPackIn/${d.id}/${k}`] = null); }
+        // коррекция остатков по разнице количеств
+        const diffs = {};
+        const origItems = d.orig.items ? d.orig.items : [{ cat: d.orig.category, n: d.orig.name, a: d.orig.amount }];
+        origItems.forEach(it => { const k = it.cat + '|' + it.n; diffs[k] = (diffs[k] || 0) - (parseFloat(it.a) || 0); });
+        items.forEach(it => { const k = it.cat + '|' + it.n; diffs[k] = (diffs[k] || 0) + it.a; });
+        Object.keys(diffs).forEach(k => {
+            const val = Math.round(diffs[k] * 1000) / 1000;
+            if (Math.abs(val) > 0.0005) {
+                const [cat, n] = k.split('|');
+                u[`/${cat}/${db.child(cat).push().key}`] = { name: n, amount: val, date: dIso, note: `Коррекция прихода упаковки: ${sup}`, fLink: d.id, ts: tsStr };
+            }
+        });
+        await db.update(u);
+        hideLoad();
+        alert('Приход упаковки изменён!');
+        if (typeof loadData === 'function') loadData();
+        setTimeout(() => viewPackInvoice(d.id), 150);
+    } catch (e) { hideLoad(); alert(e.message || e); }
+};
     window.updPackTot = function() {
         const el = gID('pTot'); if (!el) return;
         const bn = gID('pPT') && gID('pPT').value === 'bn';
