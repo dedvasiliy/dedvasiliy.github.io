@@ -2838,6 +2838,29 @@ window.openDeclaration=function(id){
 };
 
 
+
+/* Автоподстановка договора (сделки) и адреса доставки при выборе клиента в отгрузке */
+window.shipClientFill = function() {
+    const sel = gID('s_hC'); if (!sel) return;
+    const name = sel.value;
+    const ag = gID('hAg'), ad = gID('hAddr'); if (!ag || !ad) return;
+    const prev = window._shipAuto || { ag: '', addr: '' };
+    let best = null;
+    if (name && name !== 'NEW') {
+        Object.values(data.ArchInvoices || {}).forEach(v => {
+            if (v.client !== name || !(v.agreement || v.address)) return;
+            if (!best || String(v.date || '').localeCompare(String(best.date || '')) > 0 || (v.date === best.date && String(v.ts || '') > String(best.ts || ''))) best = v;
+        });
+    }
+    let nAg = best ? (best.agreement || '') : '', nAd = best ? (best.address || '') : '';
+    if (!nAg && name) { const bc = window.billContracts ? window.billContracts()[name] : ''; if (bc) nAg = bc; }
+    // не затираем то, что пользователь вписал сам
+    if (!ag.value || ag.value === prev.ag) ag.value = nAg;
+    if (!ad.value || ad.value === prev.addr) ad.value = nAd;
+    window._shipAuto = { ag: ag.value, addr: ad.value };
+    if (typeof saveShipDraft === 'function') saveShipDraft();
+};
+document.addEventListener('change', function(e) { if (e.target && e.target.id === 's_hC') window.shipClientFill(); });
 /* ---------- РАХУНОК НА ОПЛАТУ ---------- */
 window.billSeller = {
     name: 'Приватне підприємство "Дід Василь"', edrpou: '30587006', ipn: '305870015411',
