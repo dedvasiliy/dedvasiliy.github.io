@@ -3848,7 +3848,7 @@ window.renderEditPackForm = function() {
     let h = `<div style="font-weight:900;text-align:center;margin-bottom:10px;color:var(--p)">РЕДАКТИРОВАНИЕ ПРИХОДА УПАКОВКИ</div>
     <div class="grid-2"><div><span class="lbl-small">ДАТА</span><input type="date" class="fas-inp" id="epDate" value="${v.date ? v.date.split('T')[0] : ''}"></div>
     <div><span class="lbl-small">НАКЛ №</span><input type="text" class="fas-inp" id="epNum" value="${esc(v.num || '')}"></div></div>
-    <div style="margin-top:6px"><span class="lbl-small">ПОСТАВЩИК</span><input type="text" class="fas-inp" id="epSup" value="${esc(v.supplier || '')}"></div>
+    <div style="margin-top:6px"><span class="lbl-small">ПОСТАВЩИК</span>${makeSmart('epS', gPackS(), 'Выберите...')}</div>
     <div style="margin-top:6px"><span class="lbl-small">ОПЛАТА</span><select id="epPT" class="fas-inp" onchange="setEditPackPay()"><option value="cash" ${bn ? '' : 'selected'}>НАЛИЧНЫЕ</option><option value="bn" ${bn ? 'selected' : ''}>БЕЗНАЛ Б/Н (цены БЕЗ ПДВ)</option></select></div>
     <div id="epVatBox" style="margin-top:6px;display:${bn ? 'block' : 'none'}"><span class="lbl-small">СТАВКА ПДВ, %</span><input type="number" class="fas-inp" id="epVat" value="${Math.round(rate * 1000) / 10}" oninput="calcEditPack()"></div>
     <div class="z-head">ПОЗИЦИИ</div><div id="epItems">`;
@@ -3860,7 +3860,15 @@ window.renderEditPackForm = function() {
     });
     h += `</div><div id="epTot" style="text-align:right;font-size:12px;font-weight:900;color:var(--p);margin:6px 0"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px"><button class="btn-main" onclick="viewPackInvoice('${d.id}')" style="background:#64748b;margin:0">⬅ ОТМЕНА</button><button class="btn-main" onclick="saveEditPack()" style="background:#10b981;margin:0">💾 СОХРАНИТЬ</button></div>`;
-    gID('mB').innerHTML = h; gID('mT').innerText = 'РЕДАКТИРОВАНИЕ'; calcEditPack();
+    gID('mB').innerHTML = h; gID('mT').innerText = 'РЕДАКТИРОВАНИЕ';
+    {
+        const cur = v.supplier || '', ss = gID('s_epS'), is = gID('i_epS');
+        if (cur && ss) {
+            const f = Array.from(ss.options).find(o => o.value === cur);
+            if (f) ss.value = cur; else { ss.value = 'NEW'; ss.style.display = 'none'; is.style.display = 'block'; is.value = cur; }
+        }
+    }
+    calcEditPack();
 };
 window.setEditPackPay = function() {
     const d = window.currentEditPack; calcEditPack();
@@ -3898,7 +3906,8 @@ window.saveEditPack = async function() {
     try {
         const u = {}, dIso = dateVal + 'T12:00:00Z', tsStr = new Date().toISOString();
         const bn = d.bn;
-        const sup = gID('epSup').value;
+        const sup = getSmartVal('epS');
+        if (!sup) { hideLoad(); return alert('Укажите поставщика!'); }
         let totalSum = 0;
         d.items.forEach(it => { it.s = it.a * it.p; totalSum += it.s; });
         const items = d.items.map(it => ({ cat: it.cat, n: it.n, a: it.a, p: it.p, s: it.s }));
