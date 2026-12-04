@@ -2571,6 +2571,7 @@ window.viewInvoice=function(id){
     <div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;">
         <button class="btn-main" onclick="openTTN('${id}')" style="margin:0;background:#047857;flex:1">🚚 ТТН</button>
         <button class="btn-main" onclick="openDeclaration('${id}')" style="margin:0;background:#7c3aed;flex:1">📜 ДЕКЛАРАЦИЯ</button>
+        <button class="btn-main" onclick="openBill('${id}')" style="margin:0;background:#be123c;flex:1">🧾 РАХУНОК</button>
     </div></div>`;
     gID('mB').innerHTML=h;gID('mT').innerText='НАКЛАДНА (АРХІВ)';gID('mdl').style.display='flex';
 };
@@ -2836,6 +2837,64 @@ window.openDeclaration=function(id){
     window.declRefresh();
 };
 
+
+/* ---------- РАХУНОК НА ОПЛАТУ ---------- */
+window.billSeller = {
+    name: 'Приватне підприємство "Дід Василь"', edrpou: '30587006', ipn: '305870015411',
+    iban: 'UA733003350000000026005212084', bank: 'ПАТ "РАЙФФАЙЗЕН БАНК", м. Київ',
+    addr: '65074, Одеська, Одеса, вул. Косовського, будинок № 2, корпус 1, тел.: 0672740369'
+};
+window.billContracts = function() { try { return JSON.parse(localStorage.getItem('billContracts') || '{}'); } catch (e) { return {}; } };
+window.openBill = function(id) {
+    const I = window.docInvInfo(id); if (!I) return; window._billI = I;
+    const v = I.v, ct = window.billContracts()[v.client || ''] || '';
+    const f = (lbl, idn, val, fl) => '<div style="flex:' + (fl || 1) + ';min-width:120px"><div style="font-size:10px;font-weight:800;color:#64748b">' + lbl + '</div><input type="text" id="' + idn + '" value="' + esc(val) + '" oninput="billRefresh()" style="width:100%;box-sizing:border-box;padding:7px;font-size:13px;margin:0"></div>';
+    let h = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">'
+        + f('Рахунок №', 'bl_num', v.num || '') + f('від (дата)', 'bl_ds', I.dd + ' ' + window.docMonthGen[I.mm] + ' ' + I.yy + ' р.', 1.3)
+        + f('Покупець', 'bl_buyer', v.client || '', 2) + f('Договір (запам\'ятовується для клієнта)', 'bl_ct', ct, 2) + '</div>'
+        + '<div style="font-size:11px;color:#64748b;margin:4px 0">Предпросмотр. Текст можно править прямо в нём перед печатью.</div>'
+        + '<div style="border:1px solid #cbd5e1;overflow:auto;max-height:50vh;background:#fff"><div id="billPrev" contenteditable="true" style="width:720px;zoom:0.6;background:#fff;color:#000"></div></div>'
+        + '<button class="btn-main" onclick="billPrint()" style="margin:10px 0 0;background:#0f172a;width:100%">🖨️ ДРУК РАХУНКУ</button>';
+    gID('mB').innerHTML = h; gID('mT').innerText = 'РАХУНОК НА ОПЛАТУ'; gID('mdl').style.display = 'flex';
+    window.billRefresh();
+};
+window.billRefresh = function() {
+    const I = window._billI, S = window.billSeller, e = esc;
+    const g = k => (gID(k) ? gID(k).value : '');
+    const buyer = g('bl_buyer'), ct = g('bl_ct');
+    try { const m = window.billContracts(); m[I.v.client || ''] = ct; localStorage.setItem('billContracts', JSON.stringify(m)); } catch (err) {}
+    const cur = I.isUSD ? 'USD' : 'UAH';
+    let rowsH = '', tot = 0;
+    I.rows.forEach((r, i) => {
+        const sNo = (I.vat > 0 && !I.isUSD) ? Math.round(r.pr * r.q * 100) / 100 : r.sV;
+        tot += sNo;
+        rowsH += '<tr><td style="text-align:center;border:1px solid #000;padding:3px">' + (i + 1) + '</td><td style="border:1px solid #000;padding:3px">' + e(r.name) + '</td><td style="text-align:right;border:1px solid #000;padding:3px">' + docFmt(r.q, 3).replace(/,?0+$/, '') + '</td><td style="text-align:center;border:1px solid #000;padding:3px">' + e(r.un) + '</td><td style="text-align:right;border:1px solid #000;padding:3px">' + docFmt(r.pr) + '</td><td style="text-align:right;border:1px solid #000;padding:3px">' + docFmt(sNo) + '</td></tr>';
+    });
+    tot = Math.round(tot * 100) / 100;
+    const hasVat = I.vat > 0 && !I.isUSD;
+    const vat = hasVat ? I.vat : 0, gross = hasVat ? I.total : tot;
+    const row = (l, v, b) => '<div style="display:flex;justify-content:flex-end;gap:14px;' + (b ? 'font-weight:bold;' : '') + '"><span>' + l + '</span><span style="min-width:110px;text-align:right">' + v + '</span></div>';
+    const html = '<div style="font-family:Arial,Helvetica,sans-serif;color:#000;font-size:12px;line-height:1.3">'
+        + '<div style="border:1px solid #000;padding:4px;font-size:10px;text-align:center">Увага! Оплата цього рахунку означає погодження з умовами поставки товарів. Повідомлення про оплату є обов\'язковим, в іншому випадку не гарантується наявність товарів на складі. Товар відпускається за фактом надходження коштів на п/р Постачальника, самовивозом, за наявності довіреності та паспорта.</div>'
+        + '<div style="text-align:center;font-weight:bold;margin:8px 0 4px">Зразок заповнення платіжного доручення</div>'
+        + '<div style="border:1px solid #000;padding:8px;font-size:11px"><div style="display:flex;gap:10px"><span style="width:110px">Отримувач</span><b>' + e(S.name) + '</b></div>'
+        + '<div style="display:flex;gap:10px;margin-top:3px"><span style="width:110px">Код</span><span style="border:1px solid #000;padding:2px 20px;font-weight:bold">' + S.edrpou + '</span></div>'
+        + '<div style="display:flex;gap:10px;margin-top:3px"><span style="width:110px">Банк отримувача</span><span style="flex:1">' + e(S.bank) + '</span><span>КРЕДИТ рах. №</span></div>'
+        + '<div style="text-align:right;margin-top:2px"><span style="border:1px solid #000;padding:2px 8px;font-weight:bold">' + S.iban + '</span></div></div>'
+        + '<div style="font-size:17px;font-weight:bold;border-bottom:2px solid #000;margin:14px 0 8px;padding-bottom:2px">Рахунок на оплату № ' + e(g('bl_num')) + ' від ' + e(g('bl_ds')) + '</div>'
+        + '<div style="display:flex;gap:10px;margin-bottom:6px"><span style="width:90px;text-decoration:underline;font-size:11px">Постачальник:</span><div><b>' + e(S.name) + '</b><br>п/р ' + S.iban + ' у банку ' + e(S.bank) + ',<br>' + e(S.addr) + ',<br>код за ЄДРПОУ ' + S.edrpou + ', ІПН ' + S.ipn + '</div></div>'
+        + '<div style="display:flex;gap:10px;margin-bottom:6px"><span style="width:90px;text-decoration:underline;font-size:11px">Покупець:</span><b>' + e(buyer) + '</b></div>'
+        + (ct ? '<div style="display:flex;gap:10px;margin-bottom:8px"><span style="width:90px;font-size:11px">Договір:</span><span>' + e(ct) + '</span></div>' : '')
+        + '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#eee"><th style="border:1px solid #000;padding:3px;width:30px">№</th><th style="border:1px solid #000;padding:3px">Товари (роботи, послуги)</th><th style="border:1px solid #000;padding:3px">Кількість</th><th style="border:1px solid #000;padding:3px">Од.</th><th style="border:1px solid #000;padding:3px">Ціна' + (hasVat ? ' без ПДВ' : '') + '</th><th style="border:1px solid #000;padding:3px">Сума' + (hasVat ? ' без ПДВ' : '') + '</th></tr></thead><tbody>' + rowsH + '</tbody></table>'
+        + '<div style="margin-top:6px">' + (hasVat ? row('Разом:', docFmt(tot)) + row('Сума ПДВ:', docFmt(vat)) + row('Всього із ПДВ:', docFmt(gross), true) : row('Всього:', docFmt(gross), true)) + '</div>'
+        + '<div style="margin-top:12px;font-size:11px">Всього найменувань ' + I.rows.length + ', на суму ' + docFmt(gross) + (I.isUSD ? ' USD' : ' грн') + '.</div>'
+        + '<div style="font-weight:bold">' + e(numToWords(gross, cur)) + '</div>'
+        + (hasVat ? '<div style="font-weight:bold">У т.ч. ПДВ: ' + e(numToWords(vat, cur)) + '</div>' : '')
+        + '<div style="border-top:2px solid #000;margin-top:10px;padding-top:14px;display:flex;justify-content:center;gap:10px"><span>Виписав(ла):</span><span style="display:inline-block;width:260px;border-bottom:1px solid #000"></span></div>'
+        + '</div>';
+    if (gID('billPrev')) gID('billPrev').innerHTML = html;
+};
+window.billPrint = function() { window.docPrintFrom('billPrev', false); };
 /* ---------- Меню «ДОКУМЕНТЫ» (без привязки к накладной или с выбором накладной) ---------- */
 window.openDocsMenu=function(){
     const list=Object.entries(data.ArchInvoices||{}).map(([id,v])=>({id,v})).sort((a,b)=>String(b.v.date||'').localeCompare(String(a.v.date||''))).slice(0,60);
