@@ -2178,6 +2178,53 @@ window.mbRender=function(res){
     gID('mT').innerText='СВОДНЫЙ ОТЧЁТ';
     gID('mB').innerHTML=h;
 };
+// ===== 13-я ЗАРПЛАТА =====
+window.open13=function(){
+    ensureData(['Timesheet','Workers']);
+    gID('mT').innerText='13-Я ЗАРПЛАТА';
+    gID('mB').innerHTML=`<div style="font-size:11px;color:#475569;margin-bottom:6px">Получают те, у кого есть смены в табеле в каждом месяце с июня по ноябрь без пропусков. Сумма = % от среднего начисления за эти 6 месяцев.</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px"><div><span class="lbl-small">ГОД</span><input type="number" id="t13y" value="${new Date().getFullYear()}"></div><div><span class="lbl-small">% ОТ СРЕДНЕЙ</span><input type="number" id="t13p" value="50"></div></div><button class="btn-main" onclick="calc13()" style="background:#0f172a;margin:0 0 8px 0">📊 РАССЧИТАТЬ</button><div id="t13r"></div>`;
+    gID('mdl').style.display='flex';
+};
+window.calc13=function(){
+    const y=parseInt(gID('t13y').value)||new Date().getFullYear();
+    const pc=parseFloat(gID('t13p').value)||50;
+    const getBase=n=>n?n.replace(/\s*\d+$/,'').trim():'';
+    const mNames=['Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь'];
+    const W={};
+    Object.values(data.Workers||{}).forEach(w=>{ if(!w.name)return; const b=getBase(w.name); if(!W[b])W[b]={mRt:0}; const r=parseFloat(w.monthRate)||0; if(r>W[b].mRt)W[b].mRt=r; });
+    const A={};
+    Object.values(data.Timesheet||{}).forEach(v=>{
+        if(!v.name||v.isPayout||!v.date)return;
+        const m=parseInt(v.date.split('-')[1]), yy=parseInt(v.date.split('-')[0]);
+        if(yy!==y||m<6||m>11)return;
+        const b=getBase(v.name); if(!A[b])A[b]={};
+        if(!A[b][m])A[b][m]={sum:0,days:new Set()};
+        A[b][m].sum+=parseFloat(v.rate)||0; A[b][m].days.add(v.date);
+    });
+    const ok=[],no=[]; let total=0;
+    Object.keys(A).sort().forEach(n=>{
+        const mRt=(W[n]&&W[n].mRt)||0;
+        const miss=[]; const vals=[];
+        for(let m=6;m<=11;m++){ const a=A[n][m]; if(!a||a.days.size===0){miss.push(mNames[m-6]); vals.push(0);} else vals.push(a.sum+mRt); }
+        if(miss.length){ no.push({n:n,miss:miss}); return; }
+        const avg=vals.reduce((a,b)=>a+b,0)/6;
+        const pay=Math.round(avg*pc/100);
+        total+=pay; ok.push({n:n,vals:vals,avg:avg,pay:pay});
+    });
+    const f0=v=>Math.round(v).toLocaleString('ru-RU');
+    let t=`<table style="width:100%;border-collapse:collapse;font-size:10px"><tr style="background:#f1f5f9;font-weight:900"><td style="padding:3px;border:1px solid #94a3b8">Работник</td>`+mNames.map(x=>`<td style="padding:3px;border:1px solid #94a3b8;text-align:right">${x.slice(0,3)}</td>`).join('')+`<td style="padding:3px;border:1px solid #94a3b8;text-align:right">Средняя</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${pc}%</td></tr>`;
+    ok.forEach(r=>{ t+=`<tr><td style="padding:3px;border:1px solid #94a3b8;font-weight:900">${esc(r.n)}</td>`+r.vals.map(v=>`<td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f0(v)}</td>`).join('')+`<td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f0(r.avg)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right;font-weight:900">${f0(r.pay)}</td></tr>`; });
+    t+=`<tr style="background:#ecfdf5;font-weight:900"><td colspan="8" style="padding:3px;border:1px solid #94a3b8">ИТОГО К ВЫПЛАТЕ (${ok.length} чел.)</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f0(total)}</td></tr></table>`;
+    let h=`<div style="text-align:center;font-weight:900;color:var(--p);font-size:14px">13-Я ЗАРПЛАТА ${y}</div><div style="text-align:center;font-size:10px;color:#64748b;margin-bottom:6px">${pc}% от среднего начисления за июнь–ноябрь · сформировано ${new Date().toLocaleDateString('ru-RU')}</div>`+(ok.length?t:'<div style="text-align:center;padding:15px;color:#64748b">Нет работников со сменами во всех месяцах июнь–ноябрь</div>');
+    if(no.length) h+=`<div style="margin-top:8px;font-size:10px;color:#64748b"><b>Не получают (нет смен в месяцах):</b><br>`+no.map(r=>`${esc(r.n)}: ${r.miss.join(', ')}`).join('<br>')+`</div>`;
+    h+=`<div style="margin-top:6px;font-size:9px;color:#64748b">Начисление за месяц = сумма ставок за смены + оклад (месячная ставка из карточки работника).</div>`;
+    window.temp13=h;
+    gID('t13r').innerHTML=h+`<button class="btn-main" onclick="print13()" style="background:#0f172a;margin-top:8px">🖨️ ПЕЧАТЬ</button>`;
+};
+window.print13=function(){
+    const st=`<style>@media print{#print-view{color:#000;font-family:sans-serif;font-size:11px}#print-view table td{padding:4px!important}}</style>`;
+    gID('print-view').innerHTML=st+(window.temp13||'');window.print();
+};
 window.printBatchReport=function(){const h=window.tempBatchPrint;const style=`<style>@media print{#print-view{color:#000;font-family:sans-serif;font-size:10px}#print-view .btn-main{display:none!important;}#print-view #batchRows{display:grid!important;grid-template-columns:repeat(3, 1fr)!important;gap:4px!important}#print-view .rep-card{box-shadow:none!important;border:1px solid #000!important;margin-bottom:0!important;padding:4px!important;page-break-inside:avoid;font-size:9px!important}#print-view .rep-card div,#print-view .rep-card span{line-height:1.1!important;margin-bottom:1px!important;}}</style>`;gID('print-view').innerHTML=style+h;window.print();};
 
 function rWH(c){
@@ -8033,6 +8080,7 @@ window.renderPrintExport = function() {
         { title: 'История: ЗШМ', print: "printWorkshop('ZSHM')", csv: "exportCSV('workshop', 'ZSHM')", desc: 'Отчеты цеха' },
         { title: 'История: Вибростол', print: "printWorkshop('VIBRO')", csv: "exportCSV('workshop', 'VIBRO')", desc: 'Отчеты цеха' },
         { title: 'Табель', print: "printTsList()", csv: "exportCSV('timesheet')", desc: 'Зарплаты и выходы' },
+        { title: '13-я зарплата', print: "open13()", csv: "", desc: 'Расчёт: 50% от средней за июнь–ноябрь' },
         { title: 'Отчет: Итог партии (Сырье)', print: "exportPromptBatch()", csv: "", desc: 'Отчет по конкретной партии' },
         { title: 'Отчет: Несколько партий (поставщик)', print: "openMultiBatch()", csv: "", desc: 'Все машины вместе: приходы, выход, потеря' },
         { title: 'Движения: Фасовка', print: "exportPromptHistory('Готовая')", csv: "exportCSV('history_all', 'Готовая')", desc: 'История движений склада' },
