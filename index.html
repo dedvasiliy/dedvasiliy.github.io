@@ -2087,35 +2087,44 @@ window.genBatchReport=function(c,n,cb){
     }, 500);
 };
 // ===== ОТЧЁТ ПО НЕСКОЛЬКИМ ПАРТИЯМ (все машины одного поставщика) =====
-window.openMultiBatch=function(){
+window.mbBuild=function(){
     const names={};
     ['Stock_Raw','Stock_Archive'].forEach(db=>{
         if(!data[db])return;
-        Object.values(data[db]).forEach(v=>{ if(v.name && !names[v.name]) names[v.name]=db; });
+        Object.values(data[db]).forEach(v=>{
+            if(!v.name)return;
+            if(!names[v.name]) names[v.name]=db;
+            else if(db==='Stock_Raw' && v.amount>0) names[v.name]='Stock_Raw';
+        });
     });
     window._mbNames=Object.keys(names).sort().map(n=>({n:n,db:names[n]}));
-    gID('mT').innerText='ОТЧЁТ ПО НЕСКОЛЬКИМ ПАРТИЯМ';
-    gID('mB').innerHTML=`<div style="font-size:11px;color:#475569;margin-bottom:6px">Введи часть названия (например поставщика) и отметь нужные машины</div><input id="mbF" type="text" placeholder="Поиск: поставщик, сырьё..." oninput="mbDraw()" style="width:100%;padding:10px;border:2px solid #cbd5e1;border-radius:8px;font-size:14px;margin-bottom:6px;box-sizing:border-box"><div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn-main" onclick="mbAll(true)" style="margin:0;flex:1;font-size:10px;background:#0369a1">✔ ВЫБРАТЬ ВСЕ НАЙДЕННЫЕ</button><button class="btn-main" onclick="mbAll(false)" style="margin:0;flex:1;font-size:10px;background:#64748b">СНЯТЬ ВСЕ</button></div><div id="mbL" style="max-height:45vh;overflow-y:auto"></div><button class="btn-main" onclick="mbRun()" style="background:#0f172a;margin-top:8px">📄 СФОРМИРОВАТЬ ОТЧЁТ</button>`;
-    gID('mdl').style.display='flex';
+};
+window.openMultiBatch=function(){
+    ensureData(['Stock_Raw','Stock_Archive','Krup_Report','Vibro_Report','ZSHM_Report','Фасовка']);
     window._mbSel={};
-    mbDraw();
+    gID('mT').innerText='ОТЧЁТ ПО НЕСКОЛЬКИМ ПАРТИЯМ';
+    gID('mB').innerHTML=`<div style="font-size:11px;color:#475569;margin-bottom:6px">Введи часть названия (например поставщика) и отметь нужные машины. Показаны партии со склада и из архива.</div><input id="mbF" type="text" placeholder="Поиск: поставщик, сырьё..." oninput="mbDraw()" style="width:100%;padding:10px;border:2px solid #cbd5e1;border-radius:8px;font-size:14px;margin-bottom:6px;box-sizing:border-box"><div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn-main" onclick="mbAll(true)" style="margin:0;flex:1;font-size:10px;background:#0369a1">✔ ВЫБРАТЬ ВСЕ НАЙДЕННЫЕ</button><button class="btn-main" onclick="mbAll(false)" style="margin:0;flex:1;font-size:10px;background:#64748b">СНЯТЬ ВСЕ</button></div><div id="mbL" style="max-height:45vh;overflow-y:auto"></div><button class="btn-main" onclick="mbRun()" style="background:#0f172a;margin-top:8px">📄 СФОРМИРОВАТЬ ОТЧЁТ</button>`;
+    gID('mdl').style.display='flex';
+    mbBuild(); mbDraw();
+    [800,2000,4000].forEach(t=>setTimeout(()=>{ if(gID('mbL')){ mbBuild(); mbDraw(); } },t));
 };
 window.mbDraw=function(){
     const f=(gID('mbF')?gID('mbF').value:'').toLowerCase().trim();
-    let h='';
+    let h='',cnt=0;
     (window._mbNames||[]).forEach((o,i)=>{
         if(f && !o.n.toLowerCase().includes(f)) return;
-        h+=`<label style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;font-weight:900"><input type="checkbox" data-i="${i}" ${window._mbSel[i]?'checked':''} onchange="window._mbSel[${i}]=this.checked" style="width:20px;height:20px"><span style="flex:1">${esc(o.n)}</span>${o.db==='Stock_Archive'?'<span style="font-size:9px;color:#64748b">архив</span>':''}</label>`;
+        cnt++;
+        h+=`<label style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;font-weight:900"><input type="checkbox" ${window._mbSel[o.n]?'checked':''} onchange="window._mbSel[window._mbNames[${i}].n]=this.checked" style="width:20px;height:20px"><span style="flex:1">${esc(o.n)}</span>${o.db==='Stock_Archive'?'<span style="font-size:9px;color:#64748b">архив</span>':''}</label>`;
     });
     gID('mbL').innerHTML=h||'<div style="text-align:center;padding:15px;color:#64748b">Ничего не найдено</div>';
 };
 window.mbAll=function(on){
     const f=(gID('mbF').value||'').toLowerCase().trim();
-    window._mbNames.forEach((o,i)=>{ if(!f || o.n.toLowerCase().includes(f)) window._mbSel[i]=on; });
+    window._mbNames.forEach(o=>{ if(!f || o.n.toLowerCase().includes(f)) window._mbSel[o.n]=on; });
     mbDraw();
 };
 window.mbRun=function(){
-    const sel=window._mbNames.filter((o,i)=>window._mbSel[i]);
+    const sel=window._mbNames.filter(o=>window._mbSel[o.n]);
     if(!sel.length){alert('Отметь хотя бы одну партию');return;}
     gID('mT').innerText='ЗАГРУЗКА...';
     gID('mB').innerHTML='<div style="text-align:center;padding:20px;font-weight:900;color:var(--p)">Собираю данные по партиям: <span id="mbP">0</span> из '+sel.length+'</div>';
@@ -2129,14 +2138,15 @@ window.mbRun=function(){
 window.mbRender=function(res){
     const f1=v=>parseFloat(Number(v).toFixed(1));
     const fd=d=>d.split('-').reverse().join('.');
-    res.sort((a,b)=>{ const da=a.inRecords[0]?a.inRecords[0].d:'9'; const db_=b.inRecords[0]?b.inRecords[0].d:'9'; return da.localeCompare(db_); });
+    res.forEach(r=>{ r._d=r.inRecords[0]?r.inRecords[0].d:'9999'; if(r.db==='Stock_Archive'){ const m=r.name.match(/(\d{2})\.(\d{2})\.(\d{4})/); if(m) r._d=m[3]+'-'+m[2]+'-'+m[1]; } });
+    res.sort((a,b)=>a._d.localeCompare(b._d));
     let T={in:0,used:0,ost:0,out:0,scaled:0}, DV={}, OT={}, FA={}, semi=new Set();
     const add=(o,src)=>Object.entries(src||{}).forEach(([k,v])=>{o[k]=(o[k]||0)+v;});
     let trucks='', perTruck='';
     res.forEach(r=>{
         T.in+=r.totalIn; T.used+=r.totalUsedRaw; T.ost+=r.curOstatok; T.out+=r.totalOutputWeight; T.scaled+=r.totalScaledDV;
         add(DV,r.sumDV); add(OT,r.sumOther); add(FA,r.sumFas); (r.semiNames||[]).forEach(x=>semi.add(x));
-        const d=r.inRecords.length?r.inRecords.map(x=>fd(x.d)).join(', '):'—';
+        const d=(r.db==='Stock_Archive'&&r._d!=='9999')?fd(r._d):(r.inRecords.length?r.inRecords.map(x=>fd(x.d)).join(', '):'—');
         trucks+=`<tr><td style="padding:3px;border:1px solid #94a3b8">${d}</td><td style="padding:3px;border:1px solid #94a3b8">${esc(r.name)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(r.totalIn)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(r.totalUsedRaw)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(r.curOstatok)}</td></tr>`;
         const diff=r.totalOutputWeight-r.totalIn, pct=r.totalIn>0?Math.abs(diff)/r.totalIn*100:0;
         const dvL=Object.entries(r.sumDV).map(([k,v])=>`${esc(k)}: ${f1(v)}`).join('; ');
