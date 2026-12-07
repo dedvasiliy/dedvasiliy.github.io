@@ -1791,7 +1791,7 @@ function showH(c,n){
  }, true);
  gID('mT').innerText='ИСТОРИЯ';gID('mB').innerHTML=h;gID('mdl').querySelector('.modal-box').style.maxWidth='450px';gID('mdl').style.display='flex';
 }
-window.genBatchReport=function(c,n){
+window.genBatchReport=function(c,n,cb){
     const rawName=String(n).replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
     gID('mT').innerText='ЗАГРУЗКА...';
     gID('mB').innerHTML='<div style="text-align:center;padding:20px;font-weight:900;color:var(--p)">Сбор данных из цехов...</div>';
@@ -2076,11 +2076,94 @@ window.genBatchReport=function(c,n){
         
         let h=`<div style="text-align:center;font-weight:900;color:var(--p);font-size:14px;margin-bottom:5px;text-transform:uppercase">${esc(n)}</div><div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:6px;margin-bottom:10px;"><div style="text-align:center;font-size:11px;font-weight:900;color:#047857;margin-bottom:4px">ПРИХОДЫ СЫРЬЯ:</div>${hIn}<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:900;margin-top:6px;color:#047857"><span>ВСЕГО ПРИШЛО:</span><span>${parseFloat(totalIn.toFixed(1))} кг</span></div></div><div id="batchRows" style="max-height:40vh;overflow-y:auto;margin-bottom:5px;padding-right:2px">${rows}</div>${sumHtml}<div style="border-top:2px solid #e2e8f0;padding-top:8px;font-size:12px;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><b>Израсходовано сырья:</b> <b class="val-neg">${parseFloat(totalUsedRaw.toFixed(1))} кг</b></div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><b>Переработано П/Ф (2 этап):</b> <b style="color:#8b5cf6">${parseFloat(totalUsedSemi.toFixed(1))} кг</b></div>${otherRawTotalHtml}<div style="display:flex;justify-content:space-between;margin-bottom:4px;border-top:1px dashed #cbd5e1;padding-top:6px;margin-top:4px;font-size:14px"><b>ОСТАТОК СЫРЬЯ:</b> <b style="color:#0f172a">${parseFloat(curOstatok.toFixed(1))} кг</b></div></div><button class="btn-main" onclick="printBatchReport()" style="background:#0f172a;margin-top:5px">🖨️ ПЕЧАТЬ ОТЧЕТА</button>`;
         
+        if(typeof cb==='function'){
+            cb({name:rawName,db:c,inRecords:inRecords,totalIn:totalIn,totalUsedRaw:totalUsedRaw,totalScaledDV:totalScaledDV,curOstatok:curOstatok,sumDV:sumDV,sumOther:sumOther,sumFas:sumFas,totalOutputWeight:totalOutputWeight,semiNames:Array.from(semiNames)});
+            return;
+        }
         window.tempBatchPrint=h.replace(/max-height:40vh;overflow-y:auto;/g,'');
         gID('mT').innerText='ОТЧЕТ ПАРТИИ';
         gID('mB').innerHTML=h;
         
     }, 500);
+};
+// ===== ОТЧЁТ ПО НЕСКОЛЬКИМ ПАРТИЯМ (все машины одного поставщика) =====
+window.openMultiBatch=function(){
+    const names={};
+    ['Stock_Raw','Stock_Archive'].forEach(db=>{
+        if(!data[db])return;
+        Object.values(data[db]).forEach(v=>{ if(v.name && !names[v.name]) names[v.name]=db; });
+    });
+    window._mbNames=Object.keys(names).sort().map(n=>({n:n,db:names[n]}));
+    gID('mT').innerText='ОТЧЁТ ПО НЕСКОЛЬКИМ ПАРТИЯМ';
+    gID('mB').innerHTML=`<div style="font-size:11px;color:#475569;margin-bottom:6px">Введи часть названия (например поставщика) и отметь нужные машины</div><input id="mbF" type="text" placeholder="Поиск: поставщик, сырьё..." oninput="mbDraw()" style="width:100%;padding:10px;border:2px solid #cbd5e1;border-radius:8px;font-size:14px;margin-bottom:6px;box-sizing:border-box"><div style="display:flex;gap:6px;margin-bottom:6px"><button class="btn-main" onclick="mbAll(true)" style="margin:0;flex:1;font-size:10px;background:#0369a1">✔ ВЫБРАТЬ ВСЕ НАЙДЕННЫЕ</button><button class="btn-main" onclick="mbAll(false)" style="margin:0;flex:1;font-size:10px;background:#64748b">СНЯТЬ ВСЕ</button></div><div id="mbL" style="max-height:45vh;overflow-y:auto"></div><button class="btn-main" onclick="mbRun()" style="background:#0f172a;margin-top:8px">📄 СФОРМИРОВАТЬ ОТЧЁТ</button>`;
+    gID('mdl').style.display='flex';
+    window._mbSel={};
+    mbDraw();
+};
+window.mbDraw=function(){
+    const f=(gID('mbF')?gID('mbF').value:'').toLowerCase().trim();
+    let h='';
+    (window._mbNames||[]).forEach((o,i)=>{
+        if(f && !o.n.toLowerCase().includes(f)) return;
+        h+=`<label style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #e2e8f0;font-size:12px;font-weight:900"><input type="checkbox" data-i="${i}" ${window._mbSel[i]?'checked':''} onchange="window._mbSel[${i}]=this.checked" style="width:20px;height:20px"><span style="flex:1">${esc(o.n)}</span>${o.db==='Stock_Archive'?'<span style="font-size:9px;color:#64748b">архив</span>':''}</label>`;
+    });
+    gID('mbL').innerHTML=h||'<div style="text-align:center;padding:15px;color:#64748b">Ничего не найдено</div>';
+};
+window.mbAll=function(on){
+    const f=(gID('mbF').value||'').toLowerCase().trim();
+    window._mbNames.forEach((o,i)=>{ if(!f || o.n.toLowerCase().includes(f)) window._mbSel[i]=on; });
+    mbDraw();
+};
+window.mbRun=function(){
+    const sel=window._mbNames.filter((o,i)=>window._mbSel[i]);
+    if(!sel.length){alert('Отметь хотя бы одну партию');return;}
+    gID('mT').innerText='ЗАГРУЗКА...';
+    gID('mB').innerHTML='<div style="text-align:center;padding:20px;font-weight:900;color:var(--p)">Собираю данные по партиям: <span id="mbP">0</span> из '+sel.length+'</div>';
+    const res=[];
+    const next=function(i){
+        if(i>=sel.length){ mbRender(res); return; }
+        genBatchReport(sel[i].db, sel[i].n, function(st){ res.push(st); if(gID('mbP'))gID('mbP').innerText=res.length; next(i+1); });
+    };
+    next(0);
+};
+window.mbRender=function(res){
+    const f1=v=>parseFloat(Number(v).toFixed(1));
+    const fd=d=>d.split('-').reverse().join('.');
+    res.sort((a,b)=>{ const da=a.inRecords[0]?a.inRecords[0].d:'9'; const db_=b.inRecords[0]?b.inRecords[0].d:'9'; return da.localeCompare(db_); });
+    let T={in:0,used:0,ost:0,out:0,scaled:0}, DV={}, OT={}, FA={}, semi=new Set();
+    const add=(o,src)=>Object.entries(src||{}).forEach(([k,v])=>{o[k]=(o[k]||0)+v;});
+    let trucks='', perTruck='';
+    res.forEach(r=>{
+        T.in+=r.totalIn; T.used+=r.totalUsedRaw; T.ost+=r.curOstatok; T.out+=r.totalOutputWeight; T.scaled+=r.totalScaledDV;
+        add(DV,r.sumDV); add(OT,r.sumOther); add(FA,r.sumFas); (r.semiNames||[]).forEach(x=>semi.add(x));
+        const d=r.inRecords.length?r.inRecords.map(x=>fd(x.d)).join(', '):'—';
+        trucks+=`<tr><td style="padding:3px;border:1px solid #94a3b8">${d}</td><td style="padding:3px;border:1px solid #94a3b8">${esc(r.name)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(r.totalIn)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(r.totalUsedRaw)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(r.curOstatok)}</td></tr>`;
+        const diff=r.totalOutputWeight-r.totalIn, pct=r.totalIn>0?Math.abs(diff)/r.totalIn*100:0;
+        const dvL=Object.entries(r.sumDV).map(([k,v])=>`${esc(k)}: ${f1(v)}`).join('; ');
+        const otL=Object.entries(r.sumOther).map(([k,v])=>`${esc(k)}: ${f1(v)}`).join('; ');
+        const faL=Object.entries(r.sumFas).map(([k,v])=>`${esc(k)}: ${f1(v)}`).join('; ');
+        const loss=r.totalOutputWeight>0&&r.totalIn>0?`<b style="color:${diff<-0.01?'#dc2626':'#059669'}">${diff<-0.01?'потеря':'излишек'} ${f1(Math.abs(diff))} кг (${pct.toFixed(1)}%)</b>`:'';
+        perTruck+=`<div class="rep-card" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;margin-bottom:6px;font-size:11px;line-height:1.3"><div style="font-weight:900">${esc(r.name)} — пришло ${f1(r.totalIn)} кг, израсходовано ${f1(r.totalUsedRaw)} кг</div>${dvL?`<div>Готовая: ${dvL}</div>`:''}${otL?`<div>Отходы/П/Ф: ${otL}</div>`:''}${faL?`<div>Расфасовано: ${faL}</div>`:''}<div>Вес выхода: ${f1(r.totalOutputWeight)} кг ${loss}</div></div>`;
+    });
+    const list=(o,col,title)=>{
+        const e=Object.entries(o).sort((a,b)=>b[1]-a[1]); if(!e.length)return '';
+        return `<div style="font-size:11px;font-weight:900;color:${col};margin-top:8px;margin-bottom:2px">${title}</div>`+e.map(([k,v])=>`<div style="display:flex;justify-content:space-between;font-size:12px;border-bottom:1px dashed #e2e8f0;padding:2px 0"><span>${esc(k)}</span><b>${f1(v)} кг</b></div>`).join('');
+    };
+    const diffT=T.out-T.in, pctT=T.in>0?Math.abs(diffT)/T.in*100:0;
+    const avgPct=(T.used>0&&T.scaled>0)?(T.scaled/T.used*100).toFixed(1):0;
+    const today=new Date().toLocaleDateString('ru-RU');
+    let h=`<div style="text-align:center;font-weight:900;color:var(--p);font-size:14px;text-transform:uppercase">СВОДНЫЙ ОТЧЁТ ПО ПАРТИЯМ</div><div style="text-align:center;font-size:10px;color:#64748b;margin-bottom:6px">Партий: ${res.length} · сформирован ${today}</div>`
+    +`<div style="font-size:11px;font-weight:900;color:#047857;margin-bottom:3px">ПРИХОДЫ ПО МАШИНАМ:</div><table style="width:100%;border-collapse:collapse;font-size:10px"><tr style="background:#ecfdf5;font-weight:900"><td style="padding:3px;border:1px solid #94a3b8">Дата</td><td style="padding:3px;border:1px solid #94a3b8">Партия</td><td style="padding:3px;border:1px solid #94a3b8">Пришло, кг</td><td style="padding:3px;border:1px solid #94a3b8">Израсх., кг</td><td style="padding:3px;border:1px solid #94a3b8">Остаток, кг</td></tr>${trucks}<tr style="font-weight:900;background:#f1f5f9"><td colspan="2" style="padding:3px;border:1px solid #94a3b8">ИТОГО</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(T.in)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(T.used)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(T.ost)}</td></tr></table>`
+    +`<div class="rep-card" style="background:#f8fafc;border:2px solid #cbd5e1;margin-top:10px"><div style="text-align:center;font-weight:900;color:var(--p);font-size:13px;margin-bottom:4px">ИТОГОВЫЙ ВЫХОД ВСЕХ ПАРТИЙ</div>`
+    +list(DV,'var(--s)','ГОТОВАЯ ПРОДУКЦИЯ (ДВ):')+list(OT,'#d97706','ОТХОДЫ И П/Ф:')+list(FA,'#0369a1','РАСФАСОВАНО:')
+    +`<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:900;border-top:1px dashed #94a3b8;padding-top:4px"><span>ОБЩИЙ ВЕС (Готовая + Отходы):</span><span>${f1(T.out)} кг</span></div>`
+    +(T.in>0&&T.out>0?`<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:13px;font-weight:900;color:${diffT<-0.01?'#dc2626':'#059669'}"><span>ОБЩАЯ ${diffT<-0.01?'ПОТЕРЯ':'РАЗНИЦА'}:</span><span>${diffT>0?'+':''}${f1(diffT)} кг (${pctT.toFixed(1)}%)</span></div>`:'')
+    +`<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:13px;font-weight:900;color:var(--s);border-top:2px solid #cbd5e1;padding-top:4px"><span>СРЕДНИЙ ВЫХОД:</span><span>${avgPct}%</span></div></div>`
+    +`<div style="font-size:11px;font-weight:900;margin:10px 0 4px">ПО КАЖДОЙ МАШИНЕ:</div>${perTruck}`
+    +`<button class="btn-main" onclick="printBatchReport()" style="background:#0f172a;margin-top:5px">🖨️ ПЕЧАТЬ ОТЧЕТА</button>`;
+    window.tempBatchPrint=h;
+    gID('mT').innerText='СВОДНЫЙ ОТЧЁТ';
+    gID('mB').innerHTML=h;
 };
 window.printBatchReport=function(){const h=window.tempBatchPrint;const style=`<style>@media print{#print-view{color:#000;font-family:sans-serif;font-size:10px}#print-view .btn-main{display:none!important;}#print-view #batchRows{display:grid!important;grid-template-columns:repeat(3, 1fr)!important;gap:4px!important}#print-view .rep-card{box-shadow:none!important;border:1px solid #000!important;margin-bottom:0!important;padding:4px!important;page-break-inside:avoid;font-size:9px!important}#print-view .rep-card div,#print-view .rep-card span{line-height:1.1!important;margin-bottom:1px!important;}}</style>`;gID('print-view').innerHTML=style+h;window.print();};
 
@@ -7938,6 +8021,7 @@ window.renderPrintExport = function() {
         { title: 'История: Вибростол', print: "printWorkshop('VIBRO')", csv: "exportCSV('workshop', 'VIBRO')", desc: 'Отчеты цеха' },
         { title: 'Табель', print: "printTsList()", csv: "exportCSV('timesheet')", desc: 'Зарплаты и выходы' },
         { title: 'Отчет: Итог партии (Сырье)', print: "exportPromptBatch()", csv: "", desc: 'Отчет по конкретной партии' },
+        { title: 'Отчет: Несколько партий (поставщик)', print: "openMultiBatch()", csv: "", desc: 'Все машины вместе: приходы, выход, потеря' },
         { title: 'Движения: Фасовка', print: "exportPromptHistory('Готовая')", csv: "exportCSV('history_all', 'Готовая')", desc: 'История движений склада' },
         { title: 'Движения: ДВ Вес', print: "exportPromptHistory('Stock_DV')", csv: "exportCSV('history_all', 'Stock_DV')", desc: 'История движений склада' },
         { title: 'Движения: Покупная', print: "exportPromptHistory('WeightStock')", csv: "exportCSV('history_all', 'WeightStock')", desc: 'История движений склада' },
