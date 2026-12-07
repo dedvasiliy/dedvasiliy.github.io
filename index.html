@@ -2149,11 +2149,12 @@ window.mbRender=function(res){
         const d=(r.db==='Stock_Archive'&&r._d!=='9999')?fd(r._d):(r.inRecords.length?r.inRecords.map(x=>fd(x.d)).join(', '):'—');
         trucks+=`<tr><td style="padding:3px;border:1px solid #94a3b8">${d}</td><td style="padding:3px;border:1px solid #94a3b8">${esc(r.name)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(r.totalIn)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(r.totalUsedRaw)}</td><td style="padding:3px;border:1px solid #94a3b8;text-align:right">${f1(r.curOstatok)}</td></tr>`;
         const diff=r.totalOutputWeight-r.totalIn, pct=r.totalIn>0?Math.abs(diff)/r.totalIn*100:0;
-        const dvL=Object.entries(r.sumDV).map(([k,v])=>`${esc(k)}: ${f1(v)}`).join('; ');
-        const otL=Object.entries(r.sumOther).map(([k,v])=>`${esc(k)}: ${f1(v)}`).join('; ');
-        const faL=Object.entries(r.sumFas).map(([k,v])=>`${esc(k)}: ${f1(v)}`).join('; ');
-        const loss=r.totalOutputWeight>0&&r.totalIn>0?`<b style="color:${diff<-0.01?'#dc2626':'#059669'}">${diff<-0.01?'потеря':'излишек'} ${f1(Math.abs(diff))} кг (${pct.toFixed(1)}%)</b>`:'';
-        perTruck+=`<div class="rep-card" style="padding:6px;border:1px solid #cbd5e1;border-radius:6px;margin-bottom:6px;font-size:11px;line-height:1.3"><div style="font-weight:900">${esc(r.name)} — пришло ${f1(r.totalIn)} кг, израсходовано ${f1(r.totalUsedRaw)} кг</div>${dvL?`<div>Готовая: ${dvL}</div>`:''}${otL?`<div>Отходы/П/Ф: ${otL}</div>`:''}${faL?`<div>Расфасовано: ${faL}</div>`:''}<div>Вес выхода: ${f1(r.totalOutputWeight)} кг ${loss}</div></div>`;
+        const rowsOf=(o,col,title)=>{
+            const e=Object.entries(o).sort((a,b)=>b[1]-a[1]); if(!e.length)return '';
+            return `<div style="font-size:10px;font-weight:900;color:${col};margin-top:5px">${title}</div>`+e.map(([k,v])=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;border-bottom:1px dashed #e2e8f0;padding:1px 0"><span>${esc(k)}</span><b style="white-space:nowrap">${f1(v)} кг</b></div>`).join('');
+        };
+        const lossT=(r.totalOutputWeight>0&&r.totalIn>0)?`<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:${diff<-0.01?'#dc2626':'#059669'}"><span>${diff<-0.01?'Потеря':'Излишек'}:</span><span>${diff>0?'+':''}${f1(diff)} кг (${pct.toFixed(1)}%)</span></div>`:'';
+        perTruck+=`<div class="rep-card" style="padding:8px;border:2px solid #cbd5e1;border-radius:8px;margin-bottom:8px;page-break-inside:avoid"><div style="font-weight:900;font-size:12px;background:#ecfdf5;border-radius:4px;padding:4px;text-align:center">${esc(r.name)}</div><div style="display:flex;justify-content:space-between;font-size:12px;margin-top:4px"><span>Пришло:</span><b>${f1(r.totalIn)} кг</b></div><div style="display:flex;justify-content:space-between;font-size:12px"><span>Израсходовано:</span><b>${f1(r.totalUsedRaw)} кг</b></div>${rowsOf(r.sumDV,'#047857','ГОТОВАЯ ПРОДУКЦИЯ:')}${rowsOf(r.sumOther,'#d97706','ОТХОДЫ И П/Ф:')}${rowsOf(r.sumFas,'#0369a1','РАСФАСОВАНО:')}<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;border-top:1px solid #94a3b8;margin-top:5px;padding-top:3px"><span>Вес выхода:</span><span>${f1(r.totalOutputWeight)} кг</span></div>${lossT}</div>`;
     });
     const list=(o,col,title)=>{
         const e=Object.entries(o).sort((a,b)=>b[1]-a[1]); if(!e.length)return '';
