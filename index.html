@@ -2229,15 +2229,18 @@ window.print13=function(){
 window.openTolling=function(){
     ensureData(['Pack','PackSub','ArchIncoming']);
     const last=(function(){try{return JSON.parse(localStorage.getItem('tollQ')||'{}')}catch(e){return{}}})();
+    const _d0=new Date(), _d3=new Date(); _d3.setMonth(_d3.getMonth()-3);
+    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const d0s=iso(_d0), d3s=iso(_d3);
     gID('mT').innerText='МЕШКИ И ТОВАР ПОДРЯДЧИКА';
-    gID('mB').innerHTML=`<div style="font-size:11px;color:#475569;margin-bottom:6px">Сколько мешков выдано (корректировки склада с его именем в причине) и сколько товара он привёз (накладные прихода от него).</div><span class="lbl-small">ИМЯ ПОДРЯДЧИКА (часть названия)</span><input id="tqN" type="text" value="${esc(last.n||'Кучерявенко')}"><span class="lbl-small">ТОВАР В ПРИХОДЕ (часть названия)</span><input id="tqP" type="text" value="${esc(last.p||'Арнаутка')}"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><span class="lbl-small">КГ В МЕШКЕ</span><input id="tqK" type="number" value="${last.k||25}"></div><div><span class="lbl-small">НАЗВАНИЕ МЕШКА (необяз.)</span><input id="tqB" type="text" value="${esc(last.b||'')}"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><span class="lbl-small">С ДАТЫ</span><input id="tqF" type="date" value="${last.f||''}"></div><div><span class="lbl-small">ПО ДАТУ</span><input id="tqT" type="date" value="${last.t||''}"></div></div><button class="btn-main" onclick="calcTolling()" style="background:#0f172a;margin:8px 0">📊 СФОРМИРОВАТЬ</button><div id="tqR"></div>`;
+    gID('mB').innerHTML=`<div style="font-size:11px;color:#475569;margin-bottom:6px">Сколько мешков выдано (корректировки склада с его именем в причине) и сколько товара он привёз (накладные прихода от него).</div><span class="lbl-small">ИМЯ ПОДРЯДЧИКА (часть названия)</span><input id="tqN" type="text" value="${esc(last.n||'Кучерявенко')}"><span class="lbl-small">ТОВАР В ПРИХОДЕ (часть названия)</span><input id="tqP" type="text" value="${esc(last.p||'Арнаутка')}"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><span class="lbl-small">КГ В МЕШКЕ</span><input id="tqK" type="number" value="${last.k||25}"></div><div><span class="lbl-small">НАЗВАНИЕ МЕШКА (необяз.)</span><input id="tqB" type="text" value="${esc(last.b||'')}"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><span class="lbl-small">С ДАТЫ (3 мес. назад)</span><input id="tqF" type="date" value="${d3s}"></div><div><span class="lbl-small">ПО ДАТУ</span><input id="tqT" type="date" value="${d0s}"></div></div><button class="btn-main" onclick="calcTolling()" style="background:#0f172a;margin:8px 0">📊 СФОРМИРОВАТЬ</button><div id="tqR"></div>`;
     gID('mdl').style.display='flex';
 };
 window.calcTolling=function(){
     const n=(gID('tqN').value||'').toLowerCase().trim(), pr=(gID('tqP').value||'').toLowerCase().trim(), kg=parseFloat(gID('tqK').value)||25, bn=(gID('tqB').value||'').toLowerCase().trim();
     const f=gID('tqF').value, t=gID('tqT').value;
     const w0=n.split(/\s+/)[0]; const stem=w0.length>5?w0.slice(0,w0.length-2):w0; // учитываем падежи: Кучерявенко / Кучерявенку
-    try{localStorage.setItem('tollQ',JSON.stringify({n:gID('tqN').value,p:gID('tqP').value,k:kg,b:gID('tqB').value,f:f,t:t}));}catch(e){}
+    try{localStorage.setItem('tollQ',JSON.stringify({n:gID('tqN').value,p:gID('tqP').value,k:kg,b:gID('tqB').value}));}catch(e){}
     if(!n){alert('Укажите имя подрядчика');return;}
     const inR=d=>{ const x=(d||'').split('T')[0]; return (!f||x>=f)&&(!t||x<=t); };
     const fd=d=>(d||'').split('T')[0].split('-').reverse().join('.');
