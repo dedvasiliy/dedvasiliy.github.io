@@ -2812,6 +2812,36 @@ window.incDraftRecord=function(kind){
     }
     return null;
 };
+// ===== ПРЕДПРОСМОТР ПРИХОДА УПАКОВКИ ПЕРЕД СОХРАНЕНИЕМ =====
+window.packInvHtml=function(q){
+    const key='__draft_'+Date.now();
+    if(!data[q.db])data[q.db]={};
+    data[q.db][key]=q.rec;
+    const real=gID('mB'); real.id='mB_real';
+    const dummy=document.createElement('div'); dummy.id='mB'; dummy.style.display='none'; document.body.appendChild(dummy);
+    const tEl=gID('mT'), tOld=tEl.innerText;
+    let html='';
+    try{ window[q.view](key); const sp=dummy.querySelector('#shipPrev'); html=sp?sp.innerHTML:''; }catch(e){ alert('Ошибка: '+e); }
+    document.body.removeChild(dummy); real.id='mB'; tEl.innerText=tOld;
+    delete data[q.db][key];
+    return html;
+};
+window.previewPack=function(){
+    const q=window.incDraftRecord('pack'); if(!q)return;
+    const html=window.packInvHtml(q); if(!html)return;
+    const box=gID('mB');
+    Array.from(box.children).forEach(c=>{ c.dataset.pkHide=c.style.display||''; c.style.display='none'; });
+    const pv=document.createElement('div'); pv.id='packPreview';
+    pv.innerHTML=html.replace(/<div style="display:flex;gap:5px;margin-top:15px[\s\S]*$/,'')
+        +`<div style="display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:5px;margin-top:10px"><button class="btn-main" onclick="backToPack()" style="background:#64748b;margin:0">⬅ НАЗАД</button><button class="btn-main" onclick="sPack()" style="margin:0">СОХРАНИТЬ</button><button class="btn-main" onclick="printIncDraft('pack')" style="background:#0f172a;margin:0">🖨 ПЕЧАТЬ</button></div>`;
+    box.appendChild(pv);
+    gID('mT').innerText='ПРОВЕРКА';
+};
+window.backToPack=function(){
+    const pv=gID('packPreview'); if(pv)pv.remove();
+    Array.from(gID('mB').children).forEach(c=>{ if(c.dataset.pkHide!==undefined){ c.style.display=c.dataset.pkHide; delete c.dataset.pkHide; } });
+    gID('mT').innerText='ПРИХОД МАТЕРИАЛОВ (УПАКОВКИ)';
+};
 window.printIncDraft=function(kind){
     const q=window.incDraftRecord(kind); if(!q)return;
     const key='__draft_'+Date.now();
@@ -3491,7 +3521,7 @@ m.innerHTML=`<div id="shipBuilder"><div style="background:#f8fafc;padding:5px;bo
 
      else if(t==='addMatPack'){
         h.innerText='ПРИХОД МАТЕРИАЛОВ (УПАКОВКИ)';
-        m.innerHTML=`<div class="grid-2x2" style="margin-bottom:10px;align-items:end"><div><span class="lbl-small">ДАТА</span><input type="date" id="pD" value="${d}"></div><div><span class="lbl-small">НАКЛ №</span><input type="text" id="pNum"></div><div style="grid-column: span 2"><span class="lbl-small">ПОСТАВЩИК</span>${makeSmart('pS',gPackS(),'Выберите...')}</div></div><div style="display:flex;gap:6px;margin-bottom:8px;align-items:center"><select id="pPT" class="fas-inp" style="flex:1;margin:0" onchange="gID('pVatBox').style.display=this.value==='bn'?'flex':'none';updPackTot()"><option value="cash">Наличные</option><option value="bn">Безнал Б/Н (цена без НДС)</option></select><div id="pVatBox" style="display:none;align-items:center;gap:3px;font-size:12px;font-weight:900">НДС<input type="number" id="pVat" class="fas-inp" value="20" style="width:55px;margin:0" oninput="updPackTot()">%</div></div><div class="z-head">ТОВАРЫ В НАКЛАДНОЙ</div><div id="packRows" oninput="updPackTot()"></div><div id="pTot" style="text-align:right;font-size:12px;font-weight:900;color:var(--p);margin-bottom:8px"></div><button class="btn-main" onclick="addPackRow()" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px">+ ДОБАВИТЬ ПОЗИЦИЮ</button><div style="display:grid;grid-template-columns:1.3fr 1fr;gap:5px"><button class="btn-main" onclick="sPack()" style="margin:0">СОХРАНИТЬ ПРИХОД</button><button class="btn-main" onclick="printIncDraft('pack')" style="background:#0f172a;margin:0">🖨 ПЕЧАТЬ</button></div>`;
+        m.innerHTML=`<div class="grid-2x2" style="margin-bottom:10px;align-items:end"><div><span class="lbl-small">ДАТА</span><input type="date" id="pD" value="${d}"></div><div><span class="lbl-small">НАКЛ №</span><input type="text" id="pNum"></div><div style="grid-column: span 2"><span class="lbl-small">ПОСТАВЩИК</span>${makeSmart('pS',gPackS(),'Выберите...')}</div></div><div style="display:flex;gap:6px;margin-bottom:8px;align-items:center"><select id="pPT" class="fas-inp" style="flex:1;margin:0" onchange="gID('pVatBox').style.display=this.value==='bn'?'flex':'none';updPackTot()"><option value="cash">Наличные</option><option value="bn">Безнал Б/Н (цена без НДС)</option></select><div id="pVatBox" style="display:none;align-items:center;gap:3px;font-size:12px;font-weight:900">НДС<input type="number" id="pVat" class="fas-inp" value="20" style="width:55px;margin:0" oninput="updPackTot()">%</div></div><div class="z-head">ТОВАРЫ В НАКЛАДНОЙ</div><div id="packRows" oninput="updPackTot()"></div><div id="pTot" style="text-align:right;font-size:12px;font-weight:900;color:var(--p);margin-bottom:8px"></div><button class="btn-main" onclick="addPackRow()" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px">+ ДОБАВИТЬ ПОЗИЦИЮ</button><div style="display:grid;grid-template-columns:1.3fr 1fr;gap:5px"><button class="btn-main" onclick="previewPack()" style="margin:0">👁 ПРОВЕРКА</button><button class="btn-main" onclick="printIncDraft('pack')" style="background:#0f172a;margin:0">🖨 ПЕЧАТЬ</button></div>`;
         setTimeout(addPackRow, 100);
      }
 
