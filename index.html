@@ -2280,6 +2280,59 @@ window.calcTolling=function(){
 window.printToll=function(){
     gID('print-view').innerHTML='<style>#print-view table td{padding:4px!important}</style>'+(window.tempToll||'');window.print();
 };
+// ===== СТОИМОСТЬ ТОВАРА НА СКЛАДЕ (себестоимость и продажа) =====
+window.openStockValue=function(){
+    const cats=['Готовая','WeightStock','Stock_DV','Stock_Semi','Stock_Feed','Stock_Raw','Пленка','Пакеты','Скотч 360 грамм','Мешки','Нитки','Этикетка','Стрейч пленка','Термо лента','Гофротара','Скотч'];
+    ensureData(cats.concat(['ArchIncoming','ArchPackIn','PriceList']));
+    gID('mT').innerText='СТОИМОСТЬ ТОВАРА';
+    gID('mB').innerHTML='<div style="text-align:center;padding:20px;font-weight:900;color:var(--p)">Считаю...</div>';
+    gID('mdl').style.display='flex';
+    setTimeout(()=>{
+        const f0=v=>Math.round(v).toLocaleString('ru-RU');
+        const f1=v=>parseFloat(Number(v).toFixed(2)).toLocaleString('ru-RU');
+        const sale={}; Object.values(data.PriceList||{}).forEach(x=>{ if(x.name) sale[x.name]=parseFloat(x.priceOpt||x.price)||0; });
+        const secs=[
+            {t:'ФАСОВАННАЯ ПРОДУКЦИЯ',c:['Готовая'],u:'шт'},
+            {t:'ПОКУПНАЯ ПРОДУКЦИЯ',c:['WeightStock'],u:'кг'},
+            {t:'ГОТОВАЯ ПРОДУКЦИЯ (ДВ ВЕС)',c:['Stock_DV'],u:'кг'},
+            {t:'ПОЛУФАБРИКАТЫ',c:['Stock_Semi'],u:'кг'},
+            {t:'ОТХОДЫ И КОРМА',c:['Stock_Feed'],u:'кг'},
+            {t:'СЫРЬЁ',c:['Stock_Raw'],u:'кг'},
+            {t:'УПАКОВКА И МАТЕРИАЛЫ',c:['Пленка','Пакеты','Скотч 360 грамм','Мешки','Нитки','Этикетка','Стрейч пленка','Термо лента','Гофротара','Скотч'],u:''}
+        ];
+        const th='padding:3px;border:1px solid #94a3b8';
+        let totC=0,totS=0,noCost=0,noSale=0,html='';
+        secs.forEach(sec=>{
+            const rows=[]; let sc=0,ss=0;
+            sec.c.forEach(cat=>{
+                if(!data[cat])return;
+                const q={}; Object.values(data[cat]).forEach(v=>{ if(v&&v.name) q[v.name]=(q[v.name]||0)+(parseFloat(v.amount)||0); });
+                Object.keys(q).forEach(n=>{
+                    const a=q[n]; if(a<=0.001)return;
+                    let cp=0; try{cp=window.calcAvgPrice(n,cat)||0;}catch(e){}
+                    const sp=sale[n]||0;
+                    if(!cp)noCost++; if(!sp)noSale++;
+                    rows.push({n:n,a:a,cp:cp,sp:sp,cs:a*cp,ss:a*sp,cat:cat});
+                    sc+=a*cp; ss+=a*sp;
+                });
+            });
+            if(!rows.length)return;
+            rows.sort((x,y)=>y.cs-x.cs);
+            totC+=sc; totS+=ss;
+            html+=`<div style="display:flex;justify-content:space-between;background:#e0e7ff;border-radius:6px;padding:5px 6px;margin-top:10px;font-weight:900;font-size:12px"><span>${sec.t}</span><span>${f0(sc)} / ${f0(ss)}</span></div>`;
+            html+=`<table style="width:100%;border-collapse:collapse;font-size:10px;margin-top:3px"><tr style="background:#f1f5f9;font-weight:900"><td style="${th}">Товар</td><td style="${th};text-align:right">Остаток</td><td style="${th};text-align:right">Себест., грн</td><td style="${th};text-align:right">Продажа, грн</td></tr>`
+            +rows.map(r=>`<tr><td style="${th}">${esc(r.n)}<div style="font-size:8px;color:#64748b">${r.cp?f1(r.cp)+' с/с':'нет с/с'} · ${r.sp?f1(r.sp)+' опт':'нет в прайсе'}</div></td><td style="${th};text-align:right">${f1(r.a)}</td><td style="${th};text-align:right">${r.cp?f0(r.cs):'—'}</td><td style="${th};text-align:right">${r.sp?f0(r.ss):'—'}</td></tr>`).join('')
+            +`<tr style="font-weight:900;background:#f8fafc"><td colspan="2" style="${th}">Итого: ${sec.t.toLowerCase()}</td><td style="${th};text-align:right">${f0(sc)}</td><td style="${th};text-align:right">${f0(ss)}</td></tr></table>`;
+        });
+        const head=`<div style="text-align:center;font-weight:900;color:var(--p);font-size:14px;text-transform:uppercase">Стоимость товара на складе</div><div style="text-align:center;font-size:10px;color:#64748b;margin-bottom:6px">на ${new Date().toLocaleDateString('ru-RU')} · продажа по оптовой цене из прайса</div>`;
+        const total=`<div class="rep-card" style="background:#f0fdf4;border:2px solid #86efac;margin-top:12px"><div style="text-align:center;font-weight:900;font-size:13px;margin-bottom:4px">ОБЩИЙ ИТОГ ПО ФИРМЕ</div><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900"><span>По себестоимости:</span><span>${f0(totC)} грн</span></div><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#047857"><span>По цене продажи:</span><span>${f0(totS)} грн</span></div><div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:4px"><span>Позиций без себестоимости: ${noCost}</span><span>без цены в прайсе: ${noSale}</span></div></div>`;
+        window.tempStockVal=head+total+html+total;
+        gID('mB').innerHTML=head+total+html+`<button class="btn-main" onclick="printStockValue()" style="background:#0f172a;margin-top:10px">🖨️ ПЕЧАТЬ</button>`;
+    },300);
+};
+window.printStockValue=function(){
+    gID('print-view').innerHTML='<style>#print-view table td{padding:3px!important}</style>'+(window.tempStockVal||'');window.print();
+};
 window.printBatchReport=function(){const h=window.tempBatchPrint;const style=`<style>@media print{#print-view{color:#000;font-family:sans-serif;font-size:10px}#print-view .btn-main{display:none!important;}#print-view #batchRows{display:grid!important;grid-template-columns:repeat(3, 1fr)!important;gap:4px!important}#print-view .rep-card{box-shadow:none!important;border:1px solid #000!important;margin-bottom:0!important;padding:4px!important;page-break-inside:avoid;font-size:9px!important}#print-view .rep-card div,#print-view .rep-card span{line-height:1.1!important;margin-bottom:1px!important;}}</style>`;gID('print-view').innerHTML=style+h;window.print();};
 
 function rWH(c){
@@ -8225,6 +8278,7 @@ window.renderPrintExport = function() {
         { title: 'История: Вибростол', print: "printWorkshop('VIBRO')", csv: "exportCSV('workshop', 'VIBRO')", desc: 'Отчеты цеха' },
         { title: 'Табель', print: "printTsList()", csv: "exportCSV('timesheet')", desc: 'Зарплаты и выходы' },
         { title: 'Мешки и товар подрядчика', print: "openTolling()", csv: "", desc: 'Сколько мешков выдано и сколько товара привезено' },
+        { title: 'Стоимость товара на складе', print: "openStockValue()", csv: "", desc: 'Себестоимость и продажа по разделам, общий итог' },
         { title: '13-я зарплата', print: "open13()", csv: "", desc: 'Расчёт: 50% от средней за июнь–ноябрь' },
         { title: 'Отчет: Итог партии (Сырье)', print: "exportPromptBatch()", csv: "", desc: 'Отчет по конкретной партии' },
         { title: 'Отчет: Несколько партий (поставщик)', print: "openMultiBatch()", csv: "", desc: 'Все машины вместе: приходы, выход, потеря' },
