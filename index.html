@@ -2310,9 +2310,10 @@ window.openStockValue=function(){
                 Object.keys(q).forEach(n=>{
                     const a=q[n]; if(a<=0.001)return;
                     let cp=0; try{cp=window.calcAvgPrice(n,cat)||0;}catch(e){}
-                    const sp=sale[n]||0;
-                    if(!cp)noCost++; if(!sp)noSale++;
-                    rows.push({n:n,a:a,cp:cp,sp:sp,cs:a*cp,ss:a*sp,cat:cat});
+                    const sellable=['Готовая','WeightStock','Stock_DV','Stock_Feed'].includes(cat);
+                    const sp=sellable?(sale[n]||0):0;
+                    if(!cp)noCost++; if(sellable&&!sp)noSale++;
+                    rows.push({n:n,a:a,cp:cp,sp:sp,sell:sellable,cs:a*cp,ss:a*sp,cat:cat});
                     sc+=a*cp; ss+=a*sp;
                 });
             });
@@ -2321,7 +2322,7 @@ window.openStockValue=function(){
             totC+=sc; totS+=ss;
             html+=`<div style="display:flex;justify-content:space-between;background:#e0e7ff;border-radius:6px;padding:5px 6px;margin-top:10px;font-weight:900;font-size:12px"><span>${sec.t}</span><span>${f0(sc)} / ${f0(ss)}</span></div>`;
             html+=`<table style="width:100%;border-collapse:collapse;font-size:10px;margin-top:3px"><tr style="background:#f1f5f9;font-weight:900"><td style="${th}">Товар</td><td style="${th};text-align:right">Остаток</td><td style="${th};text-align:right">Себест., грн</td><td style="${th};text-align:right">Продажа, грн</td></tr>`
-            +rows.map(r=>`<tr><td style="${th}">${esc(r.n)}<div style="font-size:8px;color:#64748b">${r.cp?f1(r.cp)+' с/с':'нет с/с'} · ${r.sp?f1(r.sp)+' опт':'нет в прайсе'}</div></td><td style="${th};text-align:right">${f1(r.a)}</td><td style="${th};text-align:right">${r.cp?f0(r.cs):'—'}</td><td style="${th};text-align:right">${r.sp?f0(r.ss):'—'}</td></tr>`).join('')
+            +rows.map(r=>`<tr><td style="${th}">${esc(r.n)}<div style="font-size:8px;color:#64748b">${r.cp?f1(r.cp)+' с/с':'нет с/с'} · ${r.sell?(r.sp?f1(r.sp)+' опт':'нет в прайсе'):'не продаётся'}</div></td><td style="${th};text-align:right">${f1(r.a)}</td><td style="${th};text-align:right">${r.cp?f0(r.cs):'—'}</td><td style="${th};text-align:right">${r.sp?f0(r.ss):'—'}</td></tr>`).join('')
             +`<tr style="font-weight:900;background:#f8fafc"><td colspan="2" style="${th}">Итого: ${sec.t.toLowerCase()}</td><td style="${th};text-align:right">${f0(sc)}</td><td style="${th};text-align:right">${f0(ss)}</td></tr></table>`;
         });
         const head=`<div style="text-align:center;font-weight:900;color:var(--p);font-size:14px;text-transform:uppercase">Стоимость товара на складе</div><div style="text-align:center;font-size:10px;color:#64748b;margin-bottom:6px">на ${new Date().toLocaleDateString('ru-RU')} · продажа по оптовой цене из прайса</div>`;
