@@ -2301,7 +2301,7 @@ window.openStockValue=function(){
             {t:'УПАКОВКА И МАТЕРИАЛЫ',c:['Пленка','Пакеты','Скотч 360 грамм','Мешки','Нитки','Этикетка','Стрейч пленка','Термо лента','Гофротара','Скотч'],u:''}
         ];
         const th='padding:3px;border:1px solid #94a3b8';
-        let totC=0,totS=0,noCost=0,noSale=0,html='';
+        let totC=0,totS=0,noCost=0,noSale=0,html='',phtml='';
         secs.forEach(sec=>{
             const rows=[]; let sc=0,ss=0;
             sec.c.forEach(cat=>{
@@ -2320,6 +2320,13 @@ window.openStockValue=function(){
             if(!rows.length)return;
             rows.sort((x,y)=>y.cs-x.cs);
             totC+=sc; totS+=ss;
+            { // компактная версия для печати: 12px, без разрыва строк и коротких блоков
+                const pt='padding:1px 3px;border:1px solid #94a3b8;font-size:12px;line-height:1.15';
+                let ph=`<div style="${rows.length<=30?'break-inside:avoid;page-break-inside:avoid;':''}margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead style="display:table-header-group"><tr style="background:#e0e7ff;font-weight:900"><td colspan="3" style="${pt}">${sec.t}</td><td colspan="3" style="${pt};text-align:right">${f0(sc)} / ${f0(ss)}</td></tr><tr style="background:#f1f5f9;font-weight:900"><td style="${pt}">Товар</td><td style="${pt};text-align:right">Ост.</td><td style="${pt};text-align:right">С/с</td><td style="${pt};text-align:right">Сумма с/с</td><td style="${pt};text-align:right">Опт</td><td style="${pt};text-align:right">Сумма прод.</td></tr></thead><tbody>`;
+                rows.forEach(r=>{ ph+=`<tr style="break-inside:avoid;page-break-inside:avoid"><td style="${pt}">${esc(r.n)}</td><td style="${pt};text-align:right">${f1(r.a)}</td><td style="${pt};text-align:right">${r.cp?f1(r.cp):'—'}</td><td style="${pt};text-align:right">${r.cp?f0(r.cs):'—'}</td><td style="${pt};text-align:right">${r.sell&&r.sp?f1(r.sp):'—'}</td><td style="${pt};text-align:right">${r.sell&&r.sp?f0(r.ss):'—'}</td></tr>`; });
+                ph+=`<tr style="font-weight:900;background:#f8fafc;break-inside:avoid"><td colspan="3" style="${pt}">Итого: ${sec.t.toLowerCase()}</td><td style="${pt};text-align:right">${f0(sc)}</td><td style="${pt}"></td><td style="${pt};text-align:right">${f0(ss)}</td></tr></tbody></table></div>`;
+                phtml+=ph;
+            }
             html+=`<div style="display:flex;justify-content:space-between;background:#e0e7ff;border-radius:6px;padding:5px 6px;margin-top:10px;font-weight:900;font-size:12px"><span>${sec.t}</span><span>${f0(sc)} / ${f0(ss)}</span></div>`;
             html+=`<table style="width:100%;border-collapse:collapse;font-size:10px;margin-top:3px"><tr style="background:#f1f5f9;font-weight:900"><td style="${th}">Товар</td><td style="${th};text-align:right">Остаток</td><td style="${th};text-align:right">Себест., грн</td><td style="${th};text-align:right">Продажа, грн</td></tr>`
             +rows.map(r=>`<tr><td style="${th}">${esc(r.n)}<div style="font-size:8px;color:#64748b">${r.cp?f1(r.cp)+' с/с':'нет с/с'} · ${r.sell?(r.sp?f1(r.sp)+' опт':'нет в прайсе'):'не продаётся'}</div></td><td style="${th};text-align:right">${f1(r.a)}</td><td style="${th};text-align:right">${r.cp?f0(r.cs):'—'}</td><td style="${th};text-align:right">${r.sp?f0(r.ss):'—'}</td></tr>`).join('')
@@ -2327,12 +2334,12 @@ window.openStockValue=function(){
         });
         const head=`<div style="text-align:center;font-weight:900;color:var(--p);font-size:14px;text-transform:uppercase">Стоимость товара на складе</div><div style="text-align:center;font-size:10px;color:#64748b;margin-bottom:6px">на ${new Date().toLocaleDateString('ru-RU')} · продажа по оптовой цене из прайса</div>`;
         const total=`<div class="rep-card" style="background:#f0fdf4;border:2px solid #86efac;margin-top:12px"><div style="text-align:center;font-weight:900;font-size:13px;margin-bottom:4px">ОБЩИЙ ИТОГ ПО ФИРМЕ</div><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900"><span>По себестоимости:</span><span>${f0(totC)} грн</span></div><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;color:#047857"><span>По цене продажи:</span><span>${f0(totS)} грн</span></div><div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:4px"><span>Позиций без себестоимости: ${noCost}</span><span>без цены в прайсе: ${noSale}</span></div></div>`;
-        window.tempStockVal=head+total+html+total;
+        window.tempStockVal='<div style="break-inside:avoid;page-break-inside:avoid">'+head+total+'</div>'+phtml+'<div style="break-inside:avoid;page-break-inside:avoid;margin-top:8px">'+total+'</div>';
         gID('mB').innerHTML=head+total+html+`<button class="btn-main" onclick="printStockValue()" style="background:#0f172a;margin-top:10px">🖨️ ПЕЧАТЬ</button>`;
     },300);
 };
 window.printStockValue=function(){
-    gID('print-view').innerHTML='<style>#print-view table td{padding:3px!important}</style>'+(window.tempStockVal||'');window.print();
+    gID('print-view').innerHTML='<style>#print-view{font-size:12px} #print-view table{border-collapse:collapse} #print-view tr{break-inside:avoid;page-break-inside:avoid}</style>'+(window.tempStockVal||'');window.print();
 };
 window.printBatchReport=function(){const h=window.tempBatchPrint;const style=`<style>@media print{#print-view{color:#000;font-family:sans-serif;font-size:10px}#print-view .btn-main{display:none!important;}#print-view #batchRows{display:grid!important;grid-template-columns:repeat(3, 1fr)!important;gap:4px!important}#print-view .rep-card{box-shadow:none!important;border:1px solid #000!important;margin-bottom:0!important;padding:4px!important;page-break-inside:avoid;font-size:9px!important}#print-view .rep-card div,#print-view .rep-card span{line-height:1.1!important;margin-bottom:1px!important;}}</style>`;gID('print-view').innerHTML=style+h;window.print();};
 
