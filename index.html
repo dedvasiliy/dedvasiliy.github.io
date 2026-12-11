@@ -2077,7 +2077,7 @@ window.genBatchReport=function(c,n,cb){
         let h=`<div style="text-align:center;font-weight:900;color:var(--p);font-size:14px;margin-bottom:5px;text-transform:uppercase">${esc(n)}</div><div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:6px;margin-bottom:10px;"><div style="text-align:center;font-size:11px;font-weight:900;color:#047857;margin-bottom:4px">ПРИХОДЫ СЫРЬЯ:</div>${hIn}<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:900;margin-top:6px;color:#047857"><span>ВСЕГО ПРИШЛО:</span><span>${parseFloat(totalIn.toFixed(1))} кг</span></div></div><div id="batchRows" style="max-height:40vh;overflow-y:auto;margin-bottom:5px;padding-right:2px">${rows}</div>${sumHtml}<div style="border-top:2px solid #e2e8f0;padding-top:8px;font-size:12px;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><b>Израсходовано сырья:</b> <b class="val-neg">${parseFloat(totalUsedRaw.toFixed(1))} кг</b></div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><b>Переработано П/Ф (2 этап):</b> <b style="color:#8b5cf6">${parseFloat(totalUsedSemi.toFixed(1))} кг</b></div>${otherRawTotalHtml}<div style="display:flex;justify-content:space-between;margin-bottom:4px;border-top:1px dashed #cbd5e1;padding-top:6px;margin-top:4px;font-size:14px"><b>ОСТАТОК СЫРЬЯ:</b> <b style="color:#0f172a">${parseFloat(curOstatok.toFixed(1))} кг</b></div></div><button class="btn-main" onclick="printBatchReport()" style="background:#0f172a;margin-top:5px">🖨️ ПЕЧАТЬ ОТЧЕТА</button>`;
         
         if(typeof cb==='function'){
-            cb({name:rawName,db:c,inRecords:inRecords,totalIn:totalIn,totalUsedRaw:totalUsedRaw,totalScaledDV:totalScaledDV,curOstatok:curOstatok,sumDV:sumDV,sumOther:sumOther,sumFas:sumFas,totalOutputWeight:totalOutputWeight,semiNames:Array.from(semiNames)});
+            cb({name:rawName,db:c,inRecords:inRecords,totalIn:totalIn,totalUsedRaw:totalUsedRaw,totalScaledDV:totalScaledDV,curOstatok:curOstatok,sumDV:sumDV,sumOther:sumOther,sumFas:sumFas,totalOutputWeight:totalOutputWeight,semiNames:Array.from(semiNames),semiLeft:semiBalance});
             return;
         }
         window.tempBatchPrint=h.replace(/max-height:40vh;overflow-y:auto;/g,'');
@@ -2144,23 +2144,8 @@ window.mbRender=function(res){
     const add=(o,src)=>Object.entries(src||{}).forEach(([k,v])=>{o[k]=(o[k]||0)+v;});
     const isSemiK=(r,k)=>(r.semiNames||[]).includes(String(k).toLowerCase())||/(сечк|полуфабрикат|обратк|на помол)/i.test(k);
     res.forEach(r=>{ const o={}; r.semiLines={}; Object.entries(r.sumOther||{}).forEach(([k,v])=>{ if(isSemiK(r,k)) r.semiLines[k]=(r.semiLines[k]||0)+v; else o[k]=v; }); r.sumOther=o; let w=0; Object.values(r.sumDV||{}).forEach(v=>w+=v); Object.values(o).forEach(v=>w+=v); r.totalOutputWeight=w; r.semiRem=0; });
-    // непереработанный П/Ф по машинам: остаток каждого П/Ф со склада делим между машинами пропорционально тому, сколько этого П/Ф дала каждая машина
-    (function(){
-        const stock={}; Object.values(data.Stock_Semi||{}).forEach(v=>{ if(v&&v.name) stock[v.name]=(stock[v.name]||0)+(parseFloat(v.amount)||0); });
-        Object.keys(stock).forEach(nm=>{
-            const S=stock[nm]; if(S<=0.5)return;
-            const low=nm.toLowerCase();
-            let contrib=res.map(r=>{ let c=0; Object.entries(r.semiLines).forEach(([k,v])=>{ if(k.toLowerCase()===low) c+=v; }); return c; });
-            let sum=contrib.reduce((a,b)=>a+b,0);
-            if(sum<=0.01){
-                // нет данных о выработке: относим машине, чья дата/метка есть в названии П/Ф
-                contrib=res.map(r=>{ const tg=(String(r.name).match(/\[([^\]]+)\]\s*$/)||[])[1]; return (tg&&low.includes('['+tg.toLowerCase()+']'))?1:0; });
-                sum=contrib.reduce((a,b)=>a+b,0);
-            }
-            if(sum<=0)return;
-            res.forEach((r,idx)=>{ r.semiRem+=S*contrib[idx]/sum; });
-        });
-    })();
+    // остаток П/Ф каждой машины берём из её отчёта партии (произведено минус переработано по записям смен)
+    res.forEach(r=>{ let t=0; Object.values(r.semiLeft||{}).forEach(v=>{ if(v>0.5) t+=v; }); r.semiRem=t; });
     let trucks='', perTruck='';
     res.forEach(r=>{
         T.in+=r.totalIn; T.used+=r.totalUsedRaw; T.ost+=r.curOstatok; T.out+=r.totalOutputWeight; T.scaled+=r.totalScaledDV; T.semi+=r.semiRem||0;
