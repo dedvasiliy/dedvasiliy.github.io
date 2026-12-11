@@ -3747,7 +3747,7 @@ else if(t==='regIn'){
           else if(t==='invCheck'){h.innerText='ФИКСАЦИЯ ПЕРЕУЧЕТА';m.innerHTML=`<div>ДАТА <input type="date" id="invCheckDate" value="${d}"></div><button class="btn-main" onclick="runInvCheck()" style="background:#dc2626">ЗАФИКСИРОВАТЬ</button>`}
      else if(t==='costSet'){
       h.innerText='СЕБЕСТОИМОСТЬ (ТАРИФЫ)';
-            m.innerHTML=`<div class="inv-set-card"><div class="z-head" style="margin-top:0">ОБЩИЕ ЗАТРАТЫ</div><div class="grid-2"><div><span class="inv-set-lbl">Усушка/Пыль (%)</span><input type="number" id="csLoss" value="${esc(costSet.lossPercent)}"></div><div><span class="inv-set-lbl">Электричество (грн/кВт)</span><input type="number" id="csPowerP" value="${esc(costSet.powerPrice)}"></div><div><span class="inv-set-lbl">Зарплата цех (смена)</span><input type="number" id="csSal" value="${esc(costSet.salaryShift)}"></div><div><span class="inv-set-lbl">ЗП Фасовка (за пачку)</span><input type="number" id="csSalFas" value="${esc(costSet.salaryFas||'')}"></div><div><span class="inv-set-lbl">Выработка: шаг за тонну, грн (0 = обычная ставка)</span><input type="number" id="csProg" value="${esc(costSet.progStep||'')}" placeholder="например 10"></div></div><div class="z-head" style="margin-top:10px">ЦЕНЫ ОТХОДОВ (грн/кг)</div><div><span class="inv-set-lbl">Формат: часть_слова=цена (через запятую)</span><input type="text" id="csWaste" value="${esc(costSet.wastePrices)}" placeholder="мучк=3, отруб=4"></div><div class="z-head" style="margin-top:10px">РАСХОД ЭЛЕКТРОЭНЕРГИИ (кВт/ч)</div><div class="grid-2"><div><span class="inv-set-lbl">Крупорушка</span><input type="number" id="csPKrup" value="${esc(costSet.powerKrup)}"></div><div><span class="inv-set-lbl">ЗШМ</span><input type="number" id="csPZshm" value="${esc(costSet.powerZshm)}"></div><div><span class="inv-set-lbl">Вибростол</span><input type="number" id="csPVibro" value="${esc(costSet.powerVibro)}"></div><div><span class="inv-set-lbl">Фасовка (на 1000шт)</span><input type="number" id="csPFas" value="${esc(costSet.powerFas)}"></div></div><div class="z-head" style="margin-top:10px">РАСХОД СТРЕЙЧ ПЛЕНКИ (ПРОИЗВОДСТВО)</div><div><span class="inv-set-lbl">Выход продукции на 1 рулон (шт/кг)</span><input type="number" id="csStretch" value="${esc(costSet.stretchNorm||'')}"></div></div><button class="btn-main" onclick="saveCostSet()">СОХРАНИТЬ</button>`;
+            m.innerHTML=`<div class="inv-set-card"><div class="z-head" style="margin-top:0">ОБЩИЕ ЗАТРАТЫ</div><div class="grid-2"><div><span class="inv-set-lbl">Усушка/Пыль (%)</span><input type="number" id="csLoss" value="${esc(costSet.lossPercent)}"></div><div><span class="inv-set-lbl">Электричество (грн/кВт)</span><input type="number" id="csPowerP" value="${esc(costSet.powerPrice)}"></div><div><span class="inv-set-lbl">Зарплата цех (смена)</span><input type="number" id="csSal" value="${esc(costSet.salaryShift)}"></div><div><span class="inv-set-lbl">ЗП Фасовка (за пачку)</span><input type="number" id="csSalFas" value="${esc(costSet.salaryFas||'')}"></div></div><div class="z-head" style="margin-top:10px">ОПЛАТА ВЫРАБОТКИ (ПО ТОННАМ СМЕНЫ)</div><div class="grid-2"><div><span class="inv-set-lbl">Порог, тонн за смену (0 = выкл.)</span><input type="number" step="any" id="csProgT" value="${esc(costSet.progT||'')}" placeholder="4"></div><div><span class="inv-set-lbl">Ставка на пороге, грн/кг</span><input type="number" step="any" id="csProgR" value="${esc(costSet.progR0||'')}" placeholder="0.035"></div><div><span class="inv-set-lbl">Прирост ставки за каждые 100 кг, грн/кг</span><input type="number" step="any" id="csProgD" value="${esc(costSet.progD||'')}" placeholder="0.001"></div></div><div class="z-head" style="margin-top:10px">ЦЕНЫ ОТХОДОВ (грн/кг)</div><div><span class="inv-set-lbl">Формат: часть_слова=цена (через запятую)</span><input type="text" id="csWaste" value="${esc(costSet.wastePrices)}" placeholder="мучк=3, отруб=4"></div><div class="z-head" style="margin-top:10px">РАСХОД ЭЛЕКТРОЭНЕРГИИ (кВт/ч)</div><div class="grid-2"><div><span class="inv-set-lbl">Крупорушка</span><input type="number" id="csPKrup" value="${esc(costSet.powerKrup)}"></div><div><span class="inv-set-lbl">ЗШМ</span><input type="number" id="csPZshm" value="${esc(costSet.powerZshm)}"></div><div><span class="inv-set-lbl">Вибростол</span><input type="number" id="csPVibro" value="${esc(costSet.powerVibro)}"></div><div><span class="inv-set-lbl">Фасовка (на 1000шт)</span><input type="number" id="csPFas" value="${esc(costSet.powerFas)}"></div></div><div class="z-head" style="margin-top:10px">РАСХОД СТРЕЙЧ ПЛЕНКИ (ПРОИЗВОДСТВО)</div><div><span class="inv-set-lbl">Выход продукции на 1 рулон (шт/кг)</span><input type="number" id="csStretch" value="${esc(costSet.stretchNorm||'')}"></div></div><button class="btn-main" onclick="saveCostSet()">СОХРАНИТЬ</button>`;
 }
 
      else if(t==='autoSet'){
@@ -3848,7 +3848,9 @@ window.execInventory=async function(){const cat=gID('invCat').value,d=gID('invDa
             powerVibro: gID('csPVibro').value,
             powerFas: gID('csPFas').value,
             stretchNorm: gID('csStretch').value,
-            progStep: gID('csProg').value
+            progT: gID('csProgT').value,
+            progR0: gID('csProgR').value,
+            progD: gID('csProgD').value
         };
         try { await db.child('CostSettings').set(u); costSet = u; closeModal(); alert('Тарифы сохранены!'); } catch(e) { alert(e); }
     };
@@ -5571,8 +5573,8 @@ window.saveTimesheetBatch = function() {
                     let tons = pKg / 1000;
                     prodPay = parseFloat(window.calcProdPay(tons, prodRt).toFixed(2));
                     pay += prodPay;
-                    { const stp=parseFloat(String(costSet.progStep||'').replace(',','.'))||0;
-                      calcDet += stp>0 ? `<br>Пр-во: ${tons.toFixed(2)}т × ${(stp*tons).toFixed(1)}₴ (шаг ${stp})` : `<br>Пр-во: ${tons.toFixed(2)}т × ${prodRt}₴`; }
+                    { const pr=window.progRate(tons), pp=window.progParams();
+                      calcDet += (pp.minT>0&&pp.r0>0) ? (pr>0 ? `<br>Пр-во: ${tons.toFixed(2)}т × ${(pr*1000).toFixed(1)}₴/т` : `<br>Пр-во: ${tons.toFixed(2)}т (меньше ${pp.minT}т — без выработки)`) : `<br>Пр-во: ${tons.toFixed(2)}т × ${prodRt}₴`; }
                 }
 
                 let lKg = loadKgByPerson[n] || 0;
@@ -9499,10 +9501,21 @@ window.shiftLunch = function(name, dateStr, startStr, selfId) {
     }
     return 0.5;
 };
+window.progParams=function(){
+    const n=x=>parseFloat(String(x==null?'':x).replace(',','.'))||0;
+    const c=(typeof costSet!=='undefined')?costSet:{};
+    return {minT:n(c.progT), r0:n(c.progR0), d:n(c.progD)};
+};
+window.progRate=function(tons){ // ставка грн/кг по достигнутому объёму смены; 0 = выработка не начислена
+    const p=window.progParams(); const kg=(parseFloat(tons)||0)*1000;
+    if(!(p.minT>0 && p.r0>0) || kg < p.minT*1000 - 1e-6) return 0;
+    const blocks=Math.floor((kg - p.minT*1000)/100 + 1e-9);
+    return p.r0 + p.d*blocks;
+};
 window.calcProdPay=function(tons,rate){
-    const step=parseFloat(String((typeof costSet!=='undefined'&&costSet.progStep)||'').replace(',','.'))||0;
     const t=parseFloat(tons)||0, r=parseFloat(rate)||0;
-    if(step>0&&r>0) return step*t*t;   // ставка за тонну = шаг × тонны смены, на весь объём
+    const p=window.progParams();
+    if(p.minT>0 && p.r0>0 && r>0) return t*1000*window.progRate(t);   // таблица №3: с порога все тонны по ставке достигнутого объёма
     return t*r;
 };
 window.calcShiftSalaryEdit = function(v, rawKg) {
