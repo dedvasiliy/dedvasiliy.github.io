@@ -2143,10 +2143,24 @@ window.mbRender=function(res){
     let T={in:0,used:0,ost:0,out:0,scaled:0,semi:0}, DV={}, OT={}, FA={}, semi=new Set();
     const add=(o,src)=>Object.entries(src||{}).forEach(([k,v])=>{o[k]=(o[k]||0)+v;});
     const isSemiK=(r,k)=>(r.semiNames||[]).includes(String(k).toLowerCase())||/(сечк|полуфабрикат|обратк|на помол)/i.test(k);
-    res.forEach(r=>{ const o={}; Object.entries(r.sumOther||{}).forEach(([k,v])=>{ if(!isSemiK(r,k)) o[k]=v; }); r.sumOther=o; let w=0; Object.values(r.sumDV||{}).forEach(v=>w+=v); Object.values(o).forEach(v=>w+=v); r.totalOutputWeight=w;
-        const tg=(String(r.name).match(/\[([^\]]+)\]\s*$/)||[])[1]; let sr=0;
-        if(tg){ const key='['+tg.toLowerCase()+']'; const q={}; Object.values(data.Stock_Semi||{}).forEach(v=>{ if(v&&v.name&&String(v.name).toLowerCase().includes(key)) q[v.name]=(q[v.name]||0)+(parseFloat(v.amount)||0); }); Object.values(q).forEach(x=>{ if(x>0.5) sr+=x; }); }
-        r.semiRem=sr; });
+    res.forEach(r=>{ const o={}; r.semiLines={}; Object.entries(r.sumOther||{}).forEach(([k,v])=>{ if(isSemiK(r,k)) r.semiLines[k]=(r.semiLines[k]||0)+v; else o[k]=v; }); r.sumOther=o; let w=0; Object.values(r.sumDV||{}).forEach(v=>w+=v); Object.values(o).forEach(v=>w+=v); r.totalOutputWeight=w; r.semiRem=0; });
+    // непереработанный П/Ф по машинам: остаток каждого П/Ф со склада делим между машинами пропорционально тому, сколько этого П/Ф дала каждая машина
+    (function(){
+        const stock={}; Object.values(data.Stock_Semi||{}).forEach(v=>{ if(v&&v.name) stock[v.name]=(stock[v.name]||0)+(parseFloat(v.amount)||0); });
+        Object.keys(stock).forEach(nm=>{
+            const S=stock[nm]; if(S<=0.5)return;
+            const low=nm.toLowerCase();
+            let contrib=res.map(r=>{ let c=0; Object.entries(r.semiLines).forEach(([k,v])=>{ if(k.toLowerCase()===low) c+=v; }); return c; });
+            let sum=contrib.reduce((a,b)=>a+b,0);
+            if(sum<=0.01){
+                // нет данных о выработке: относим машине, чья дата/метка есть в названии П/Ф
+                contrib=res.map(r=>{ const tg=(String(r.name).match(/\[([^\]]+)\]\s*$/)||[])[1]; return (tg&&low.includes('['+tg.toLowerCase()+']'))?1:0; });
+                sum=contrib.reduce((a,b)=>a+b,0);
+            }
+            if(sum<=0)return;
+            res.forEach((r,idx)=>{ r.semiRem+=S*contrib[idx]/sum; });
+        });
+    })();
     let trucks='', perTruck='';
     res.forEach(r=>{
         T.in+=r.totalIn; T.used+=r.totalUsedRaw; T.ost+=r.curOstatok; T.out+=r.totalOutputWeight; T.scaled+=r.totalScaledDV; T.semi+=r.semiRem||0;
