@@ -1863,6 +1863,8 @@ window.genBatchReport=function(c,n,cb){
         let sumDV={}, sumOther={}, sumFas={};
         let semiNames = new Set();
         let semiBalance = {}; // ВИРТУАЛЬНЫЙ БАЛАНС П/Ф ПАРТИИ
+        let semiPool = {}; // ВЕСЬ П/Ф с таким названием (от всех партий): расход из него делим между партиями по их доле
+        const poolConsume=(lowN,w)=>{ const b=semiBalance[lowN]||0, pl=semiPool[lowN]||0; if(pl>0.001 && b>0.001){ return Math.min(b, w*Math.min(1,b/pl)); } return Math.min(w,b); };
         
         allShifts.forEach(shift=>{
             let v = shift.v;
@@ -1883,7 +1885,7 @@ window.genBatchReport=function(c,n,cb){
                     }
                     else if(semiBalance[lowN] > 0.001) { 
                         isStage2 = true; 
-                        let consume = Math.min(w, semiBalance[lowN]);
+                        let consume = poolConsume(lowN, w);
                         usedSemiAmt += consume;
                         semiBalance[lowN] -= consume;
                         let leftover = w - consume;
@@ -1950,7 +1952,7 @@ window.genBatchReport=function(c,n,cb){
                         }
                         else if(semiBalance[lowN] > 0.001) { 
                             isStage2 = true; 
-                            let consume = Math.min(amt, semiBalance[lowN]);
+                            let consume = poolConsume(lowN, amt);
                             usedSemiAmt += consume;
                             semiBalance[lowN] -= consume;
                             let leftover = amt - consume;
@@ -1982,6 +1984,17 @@ window.genBatchReport=function(c,n,cb){
                     rep.push({dt:shift.origD, dFmt:shift.d.split('-').reverse().join('.'), shop:shift.shop, used:usedAmt, usedSemi:usedSemiAmt, otherRaw:otherRawTotal, otherRaws:otherRaws, oS:oS, shiftDV:0, scaledShiftDV:0, stage: isStage1 ? 1 : 2});
                 }
             }
+            // учёт общего П/Ф (по всем сменам): сначала расход, потом выпуск
+            try{
+                const vv=shift.v, ins=[], outs=[];
+                if(shift.type==='ws'){
+                    if(vv.rawBase) ins.push([vv.rawBase.n, vv.rawBase.w]);
+                    if(vv.rawAdd) vv.rawAdd.forEach(x=>ins.push([x.n, x.w]));
+                    if(vv.items) vv.items.forEach(x=>{ let w=(x.q*x.w)+(x.l||0); if(!w&&x.amount) w=parseFloat(x.amount)||0; const nm=x.n||x.name||''; if(w>0 && (x.type==='Semi' || /(сечк|полуфабрикат)/i.test(nm))) outs.push([nm,w]); });
+                } else if(vv.items){ vv.items.forEach(x=>ins.push([x.name, Math.abs(x.amount)])); }
+                ins.forEach(([n,w])=>{ const k=(n||'').toLowerCase(); if(semiPool[k]>0) semiPool[k]=Math.max(0,semiPool[k]-(parseFloat(w)||0)); });
+                outs.forEach(([n,w])=>{ const k=(n||'').toLowerCase(); semiPool[k]=(semiPool[k]||0)+w; });
+            }catch(e){}
         });
         
         rep.sort((a,b)=>(b.dt||'').localeCompare(a.dt||''));
