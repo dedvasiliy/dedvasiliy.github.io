@@ -20,7 +20,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
     vibrate: [200, 100, 200],
-    tag: 'crit-stock',
+    tag: d.tag || 'crit-stock',
     renotify: true
   }));
 });
