@@ -3531,6 +3531,7 @@ window.critBannerRun=function(){
 
 /* ===== ПУШ-ОПОВЕЩЕНИЯ (на телефон, даже когда программа закрыта) ===== */
 window.CRIT_VAPID='BCCw47n-_VwWpnvdD1lfZZumEuqMRiwogiiGK794iFmJ4CGHw2UG-WTVGTiGf-H-SSXj3aSLE5csTlHhosvxTEY';
+try{navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='goHome'&&typeof isLogged!=='undefined'&&isLogged){try{closeModal();}catch(x){}setCat('Home');}});}catch(e){}
 window.critPushStatus=function(){
   const el=gID('critPushBox');if(!el)return;
   let on=false;try{on=!!localStorage.getItem('critPushTok');}catch(e){}
