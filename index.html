@@ -561,6 +561,7 @@ function renderHome(){
   <div class="dash-item" onclick="setCat('Consolidated')"><span>📊 СВОДНЫЙ</span></div>
   <div class="dash-item" onclick="openModal('morningSet')"><span>🖨️ УТРЕННИЙ КОМПЛЕКТ</span></div>
   <div class="dash-item" onclick="openDocsMenu()"><span>🖨️ ДОКУМЕНТЫ (ТТН / ДЕКЛАРАЦИЯ)</span></div>
+  <div class="dash-item" onclick="setCat('Blanks')"><span>📁 БЛАНКИ</span></div>
     <div class="dash-item" onclick="setCat('Analytics')"><span>📈 АНАЛИТИКА</span></div>
           <div class="dash-item" style="border:2px solid #ca8a04;color:#ca8a04" onclick="setCat('Finances')"><span>💰 ФИНАНСЫ</span></div>
       <div class="dash-item" style="border:2px solid #0f172a;color:#0f172a" onclick="setCat('PrintExport')"><span>🖨️ ЭКСПОРТ</span></div>
@@ -649,6 +650,7 @@ else if(c==='Timesheet'){ensureData(['ArchIncoming','ArchInvoices']);const td=ge
   ct.innerHTML=btn+`<div class="dash-grid"><div class="dash-item" onclick="setCat('InvoicesDate')">ПО ДАТЕ</div><div class="dash-item" onclick="setCat('InvoicesClient')">ПО ИМЕНИ</div></div>`
  }
 
+ else if(c==='Blanks'){ensureData('Blanks');ct.innerHTML='<div style="text-align:center;padding:20px">Загрузка...</div>';loadData()}
  else if(c==='Consolidated'){ct.innerHTML='<div style="text-align:center;padding:20px">Загрузка...</div>';loadData()}
  else if(c==='Analytics'){ct.innerHTML='<div style="text-align:center;padding:20px;font-weight:900;color:var(--p)">Сбор данных за год (365 дней)...</div>';ensureData(['Готовая','Stock_DV','ArchInvoices','Пленка','Пакеты','Скотч 360 грамм','Мешки','Нитки','Этикетка','Стрейч пленка','Термо лента','Фасовка']);setTimeout(()=>window.renderAdvancedAnalytics(ct), 800)}
 
@@ -671,7 +673,7 @@ else if(c==='Timesheet'){ensureData(['ArchIncoming','ArchInvoices']);const td=ge
 
 function loadData(){const c=gID('cnt');if(cur==='DayPlan'){clearTimeout(window._dpT);window._dpT=setTimeout(()=>window.renderDayPlan(gID('cnt')),400);return}if(['Home','StockRoot','Invoices','ArchSubIn','ArchSubOut','ProdSub','PackSub','Timesheet','PrintSettings','Analytics','Finances','PrintExport'].includes(cur))return;
 
- if(cur==='BnStock')rBnStock(gID('bnStockCont'));else if(cur==='Stock_Raw')rRawWH(gID('rawList'));else if(cur==='InvoicesDate')rInvD(c);else if(cur==='InvoicesClient')rInvC(c);else if(cur==='ArchPackIn')rArchPack(c);else if(cur==='Фасовка')rFas(c);else if(['Kruporushka','Vibro','ZSHM'].includes(cur))rWorkshopList(c,{'Kruporushka':'KRUP','Vibro':'VIBRO','ZSHM':'ZSHM'}[cur]);else if(cur==='StockList')rWH(c);else if(cur==='WeightStock')rWgh(c);else if(cur==='Consolidated')rConsolidated(c);else if(cur==='TsCal')renderTsList(c);else if(cur==='PriceList')rPriceList(gID('priceListCont'));else if(cur==='StockArchive')rRawArch(gID('archRawList'));else if(cur==='Contractors')rContractors(gID('contractorsList'));else rGen(c)}
+ if(cur==='BnStock')rBnStock(gID('bnStockCont'));else if(cur==='Stock_Raw')rRawWH(gID('rawList'));else if(cur==='InvoicesDate')rInvD(c);else if(cur==='InvoicesClient')rInvC(c);else if(cur==='ArchPackIn')rArchPack(c);else if(cur==='Фасовка')rFas(c);else if(['Kruporushka','Vibro','ZSHM'].includes(cur))rWorkshopList(c,{'Kruporushka':'KRUP','Vibro':'VIBRO','ZSHM':'ZSHM'}[cur]);else if(cur==='StockList')rWH(c);else if(cur==='WeightStock')rWgh(c);else if(cur==='Consolidated')rConsolidated(c);else if(cur==='Blanks')rBlanks(c);else if(cur==='TsCal')renderTsList(c);else if(cur==='PriceList')rPriceList(gID('priceListCont'));else if(cur==='StockArchive')rRawArch(gID('archRawList'));else if(cur==='Contractors')rContractors(gID('contractorsList'));else rGen(c)}
 function rBnStock(c){
  if(!c)return;
  const packInfo={};
@@ -3299,6 +3301,178 @@ window.billRefresh = function() {
 };
 window.billPrint = function() { window.docPrintFrom('billPrev', false); };
 /* ---------- Меню «ДОКУМЕНТЫ» (без привязки к накладной или с выбором накладной) ---------- */
+/* ===== БЛАНКИ: папка с файлами для печати (бланки, этикетки, карточки) ===== */
+window.BL_CATS=['Бланки','Этикетки','Карточки','Другое'];
+window._blFilter='Все';
+window._blCache={};
+window.blSizeTxt=function(b){b=+b||0;return b>=1048576?(b/1048576).toFixed(1)+' МБ':Math.max(1,Math.round(b/1024))+' КБ';};
+window.rBlanks=function(c){
+    if(!c)return;
+    const list=Object.entries(data.Blanks||{}).map(([id,v])=>Object.assign({id:id},v)).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ru'));
+    const f=window._blFilter;
+    const tab=(t)=>`<button onclick="_blFilter='${t}';rBlanks(gID('cnt'))" style="flex:0 0 auto;padding:7px 12px;border-radius:18px;border:1px solid ${t===f?'#4338ca':'#cbd5e1'};background:${t===f?'#4338ca':'#fff'};color:${t===f?'#fff':'#334155'};font-weight:800;font-size:12px">${t}</button>`;
+    let h=`<div class="z-head">📁 БЛАНКИ</div>
+    <div style="display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px">${['Все'].concat(BL_CATS).map(tab).join('')}</div>
+    <button class="btn-main" style="background:#047857;margin:0 0 10px" onclick="blAddOpen()">➕ ДОБАВИТЬ ФАЙЛ</button>`;
+    const shown=list.filter(x=>f==='Все'||x.cat===f);
+    if(!shown.length) h+=`<div style="text-align:center;color:#94a3b8;padding:24px;font-weight:800">${list.length?'В этом разделе пусто':'Файлов пока нет. Добавь бланк, этикетку или карточку (PDF или картинку).'}</div>`;
+    shown.forEach(x=>{
+        h+=`<div class="j-card" style="padding:10px 12px;margin-bottom:8px">
+        <div style="display:flex;gap:10px;align-items:center">
+         <div style="font-size:26px">${x.type==='pdf'?'📄':'🖼️'}</div>
+         <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:14px;word-break:break-word">${esc(x.name||'Без названия')}</div>
+         <div style="font-size:11px;color:#64748b">${esc(x.cat||'Другое')} · ${blSizeTxt(x.size)} · ${esc(String(x.date||'').split('T')[0].split('-').reverse().join('.'))}</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.3fr 1fr 44px 44px;gap:6px;margin-top:8px">
+         <button class="btn-main" style="margin:0;padding:10px 4px;font-size:12px;background:#0f172a" onclick="blPrint('${x.id}')">🖨️ ПЕЧАТЬ</button>
+         <button class="btn-main" style="margin:0;padding:10px 4px;font-size:12px;background:#4338ca" onclick="blView('${x.id}')">👁 ВИД</button>
+         <button class="btn-main" style="margin:0;padding:10px 0;font-size:14px;background:#e0f2fe;color:#0369a1" onclick="blEdit('${x.id}')">✏️</button>
+         <button class="btn-main" style="margin:0;padding:10px 0;font-size:14px;background:#fee2e2;color:#b91c1c" onclick="blDel('${x.id}')">🗑</button>
+        </div></div>`;
+    });
+    c.innerHTML=h;
+};
+window.blAddOpen=function(){
+    gID('mT').innerText='ДОБАВИТЬ ФАЙЛ';
+    gID('mB').innerHTML=`<div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px">РАЗДЕЛ</div>
+    <select id="blCat" style="width:100%;padding:10px;font-size:14px;margin:0 0 10px">${BL_CATS.map(t=>`<option ${t===(window._blFilter)?'selected':''}>${t}</option>`).join('')}</select>
+    <div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px">ФАЙЛ (PDF или картинка, до 7 МБ)</div>
+    <input type="file" id="blFile" accept="application/pdf,image/*" style="width:100%;margin:0 0 10px">
+    <div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px">НАЗВАНИЕ (можно изменить)</div>
+    <input type="text" id="blName" placeholder="например: Этикетки А4 Арнаутка" style="width:100%;margin:0 0 12px">
+    <button class="btn-main" style="margin:0;background:#047857" onclick="blSave()">💾 СОХРАНИТЬ</button>`;
+    gID('mdl').style.display='flex';
+    gID('blFile').onchange=function(){const f=this.files[0];if(f&&!gID('blName').value)gID('blName').value=f.name.replace(/\.[^.]+$/,'');};
+};
+window.blReadFile=function(file){
+    return new Promise((res,rej)=>{
+        const isPdf=/pdf$/i.test(file.type)||/\.pdf$/i.test(file.name);
+        const fr=new FileReader();
+        fr.onerror=()=>rej(new Error('Не удалось прочитать файл'));
+        if(isPdf){
+            if(file.size>7*1048576) return rej(new Error('PDF больше 7 МБ. Уменьши файл и попробуй снова'));
+            fr.onload=()=>res({type:'pdf',mime:'application/pdf',data:fr.result,size:file.size});
+            fr.readAsDataURL(file);
+        } else if(/^image\//.test(file.type)){
+            fr.onload=()=>{
+                const im=new Image();
+                im.onerror=()=>rej(new Error('Не удалось открыть картинку'));
+                im.onload=()=>{
+                    const mx=2480,k=Math.min(1,mx/Math.max(im.width,im.height));
+                    const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+                    const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
+                    const d=cv.toDataURL('image/jpeg',0.9);
+                    if(d.length>9500000) return rej(new Error('Картинка слишком большая'));
+                    res({type:'image',mime:'image/jpeg',data:d,size:Math.round(d.length*0.75)});
+                };
+                im.src=fr.result;
+            };
+            fr.readAsDataURL(file);
+        } else rej(new Error('Подходит только PDF или картинка'));
+    });
+};
+window.blSave=async function(){
+    const f=gID('blFile').files[0];
+    if(!f) return alert('Выбери файл');
+    const name=(gID('blName').value||f.name.replace(/\.[^.]+$/,'')).trim();
+    const cat=gID('blCat').value;
+    showLoad();
+    try{
+        const r=await blReadFile(f);
+        const id=db.child('Blanks').push().key;
+        await db.child('BlanksFiles/'+id).set({data:r.data});
+        await db.child('Blanks/'+id).set({name:name,cat:cat,type:r.type,mime:r.mime,size:r.size,date:new Date().toISOString()});
+        window._blCache[id]=r.data;
+        hideLoad();gID('mdl').style.display='none';
+        window._blFilter=cat;
+        alert('✔ Файл сохранён');
+        if(cur==='Blanks')rBlanks(gID('cnt'));
+    }catch(e){hideLoad();alert('Не сохранилось: '+(e&&e.message||e));}
+};
+window.blGet=async function(id){
+    if(window._blCache[id]) return window._blCache[id];
+    const s=await db.child('BlanksFiles/'+id).once('value');
+    const v=s.val();
+    if(!v||!v.data) throw new Error('Файл не найден на сервере');
+    window._blCache[id]=v.data;
+    return v.data;
+};
+window.blEdit=function(id){
+    const x=(data.Blanks||{})[id]; if(!x) return;
+    gID('mT').innerText='ПЕРЕИМЕНОВАТЬ';
+    gID('mB').innerHTML=`<div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px">НАЗВАНИЕ</div>
+    <input type="text" id="blEName" value="${esc(x.name||'')}" style="width:100%;margin:0 0 10px">
+    <div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px">РАЗДЕЛ</div>
+    <select id="blECat" style="width:100%;padding:10px;font-size:14px;margin:0 0 12px">${BL_CATS.map(t=>`<option ${t===x.cat?'selected':''}>${t}</option>`).join('')}</select>
+    <button class="btn-main" style="margin:0;background:#047857" onclick="blEditSave('${id}')">💾 СОХРАНИТЬ</button>`;
+    gID('mdl').style.display='flex';
+};
+window.blEditSave=async function(id){
+    const n=gID('blEName').value.trim(); if(!n) return alert('Введи название');
+    try{await db.child('Blanks/'+id).update({name:n,cat:gID('blECat').value});gID('mdl').style.display='none';}
+    catch(e){alert('Не сохранилось: '+(e&&e.message||e));}
+};
+window.blDel=async function(id){
+    const x=(data.Blanks||{})[id]; if(!x) return;
+    if(!confirm('Удалить «'+(x.name||'файл')+'»?')) return;
+    try{await db.child('Blanks/'+id).remove();await db.child('BlanksFiles/'+id).remove();delete window._blCache[id];}
+    catch(e){alert('Не удалилось: '+(e&&e.message||e));}
+};
+window.blLoadPdfJs=async function(){
+    if(window.pdfjsLib) return;
+    const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+    await new Promise((res,rej)=>{const s=document.createElement('script');s.src=base+'pdf.min.js';s.onload=res;s.onerror=()=>rej(new Error('Не удалось загрузить просмотр PDF. Нужен интернет'));document.head.appendChild(s);});
+    const t=await (await fetch(base+'pdf.worker.min.js')).text();
+    pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}));
+};
+window.blPdfPages=async function(dataUrl,scale){
+    await blLoadPdfJs();
+    const bin=atob(dataUrl.split(',')[1]);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const pdf=await pdfjsLib.getDocument({data:u8}).promise;
+    const out=[];
+    for(let i=1;i<=pdf.numPages;i++){
+        const pg=await pdf.getPage(i);
+        const v1=pg.getViewport({scale:1}), v=pg.getViewport({scale:scale});
+        const cv=document.createElement('canvas');cv.width=Math.round(v.width);cv.height=Math.round(v.height);
+        const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+        await pg.render({canvasContext:cx,viewport:v}).promise;
+        out.push({url:cv.toDataURL('image/jpeg',0.92),wmm:v1.width*25.4/72,hmm:v1.height*25.4/72});
+    }
+    return out;
+};
+window.blPages=async function(id,scale){
+    const x=(data.Blanks||{})[id]; if(!x) throw new Error('Файл не найден');
+    const d=await blGet(id);
+    if(x.type==='pdf') return blPdfPages(d,scale);
+    const dim=await new Promise(r=>{const im=new Image();im.onload=()=>r({w:im.width,h:im.height});im.onerror=()=>r({w:210,h:297});im.src=d;});
+    return [{url:d,wmm:210,hmm:Math.round(210*dim.h/dim.w),img:true,pw:dim.w,ph:dim.h}];
+};
+window.blView=async function(id){
+    showLoad();
+    try{
+        const pages=await blPages(id,1.4);
+        hideLoad();
+        gID('mT').innerText=((data.Blanks||{})[id]||{}).name||'Файл';
+        gID('mB').innerHTML=pages.map(p=>`<img src="${p.url}" style="width:100%;border:1px solid #cbd5e1;margin-bottom:8px;background:#fff">`).join('');
+        gID('mdl').style.display='flex';
+    }catch(e){hideLoad();alert(e&&e.message||e);}
+};
+window.blPrint=async function(id){
+    showLoad();
+    try{
+        const pages=await blPages(id,3);
+        const p0=pages[0];
+        let h=`<style>@page{margin:0${p0.img?'':';size:'+p0.wmm.toFixed(1)+'mm '+p0.hmm.toFixed(1)+'mm'}}@media print{#print-view{margin:0;padding:0}}</style>`;
+        pages.forEach((p,i)=>{
+            if(p.img) h+=`<div style="width:100%;height:100vh;display:flex;align-items:center;justify-content:center;${i<pages.length-1?'page-break-after:always;':''}"><img src="${p.url}" style="max-width:100%;max-height:100vh;display:block"></div>`;
+            else h+=`<div style="width:${p.wmm.toFixed(1)}mm;height:${p.hmm.toFixed(1)}mm;overflow:hidden;${i<pages.length-1?'page-break-after:always;':''}"><img src="${p.url}" style="width:100%;height:100%;display:block"></div>`;
+        });
+        gID('print-view').innerHTML=h;
+        hideLoad();
+        setTimeout(()=>window.print(),200);
+    }catch(e){hideLoad();alert(e&&e.message||e);}
+};
+
 window.openDocsMenu=function(){
     const list=Object.entries(data.ArchInvoices||{}).map(([id,v])=>({id,v})).sort((a,b)=>String(b.v.date||'').localeCompare(String(a.v.date||''))).slice(0,60);
     let opts='<option value="">— пустой бланк (заполню сам) —</option>';
