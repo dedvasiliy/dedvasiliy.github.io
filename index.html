@@ -604,6 +604,7 @@ function setCat(c, noPush){if(!noPush && c !== cur) history.pushState({cat: c}, 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px">
             <div><span class="lbl-small">С МЕСЯЦА</span><input type="month" id="mexpFrom"></div>
             <div><span class="lbl-small">ПО МЕСЯЦ</span><input type="month" id="mexpTo"></div>
+            <div style="grid-column:span 2"><span class="lbl-small">ПОКАЗЫВАТЬ ТОЛЬКО ПОЗИЦИИ, У КОТОРЫХ БЫЛ РАСХОД ЗА ПОСЛЕДНИЕ</span><select id="mexpAct" style="width:100%"><option value="2">2 месяца</option><option value="3">3 месяца</option><option value="4" selected>4 месяца</option><option value="6">6 месяцев</option><option value="0">все (включая старые названия)</option></select></div>
             <button class="btn-main" style="grid-column:span 2;background:#0f766e;margin:0" onclick="mexpBuild()">📊 ПОКАЗАТЬ</button>
         </div>
         <div id="mexpOut"></div>
@@ -6194,8 +6195,11 @@ window.mexpBuild=async function(doPrint){
     const head='<thead><tr style="background:#cbd5e1"><th style="'+th+'text-align:left">Позиция</th>'
       +months.map(k=>{const [yy,mm]=k.split('-');return '<th style="'+th+'">'+MS[+mm-1]+' '+yy.slice(2)+(k===nowK?'*':'')+'</th>';}).join('')
       +'<th style="'+th+'background:#fef9c3">Средний<br>за мес.</th><th style="'+th+'background:#fef9c3">≈ в<br>неделю</th></tr></thead>';
+    const actK=parseInt(gID('mexpAct').value,10)||0;let hidden=0;
     const section=(title,color,map,unit)=>{
-      const names=Object.keys(map).filter(nm=>map[nm].some(v=>v>0)).sort((a,b)=>a.localeCompare(b,'ru'));
+      const all=Object.keys(map).filter(nm=>map[nm].some(v=>v>0));
+      const names=all.filter(nm=>!actK||map[nm].slice(-actK).some(v=>v>0)).sort((a,b)=>a.localeCompare(b,'ru'));
+      hidden+=all.length-names.length;
       if(!names.length)return '';
       let rows='';
       names.forEach(nm=>{
@@ -6216,7 +6220,7 @@ window.mexpBuild=async function(doPrint){
     window.MEXP_PACK.forEach(c=>{body+=section('УПАКОВКА: '+c[0].toUpperCase()+' (расход)','#1d4ed8',pack[c[0]],c[1]);});
     const fmtM=k=>{const [yy,mm]=k.split('-');return MS[+mm-1]+' '+yy;};
     const html='<div style="font-family:sans-serif;color:#000;box-sizing:border-box;padding:0 6px 0 2px"><h3 style="text-align:center;margin:0 0 2px">РАСХОД ТОВАРА И УПАКОВКИ ПО МЕСЯЦАМ</h3>'
-      +'<div style="text-align:center;font-size:11px;margin-bottom:4px">Период: '+fmtM(months[0])+' — '+fmtM(months[n-1])+'. Среднее считается по полным месяцам'+(incl?' (текущий месяц * не закончился и в среднее не входит)':'')+', начиная с первого месяца, когда позиция расходовалась.</div>'
+      +'<div style="text-align:center;font-size:11px;margin-bottom:4px">Период: '+fmtM(months[0])+' — '+fmtM(months[n-1])+'. Среднее считается по полным месяцам'+(incl?' (текущий месяц * не закончился и в среднее не входит)':'')+', начиная с первого месяца, когда позиция расходовалась.'+(actK?' Показаны позиции с расходом за последние '+actK+' мес.'+(hidden?' (скрыто старых позиций: '+hidden+').':''):'')+'</div>'
       +(body||'<div style="text-align:center;padding:12px">За выбранный период расхода нет</div>')+'</div>';
     window.tempMexp=html;
     out.innerHTML=html+'<button class="btn-main" style="background:#0f172a;margin-top:10px" onclick="mexpPrint()">🖨️ ПЕЧАТЬ</button>';
