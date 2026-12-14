@@ -52,9 +52,36 @@ function kyiv(){
   const g=t=>p.find(x=>x.type===t).value;
   return {day:g('year')+'-'+g('month')+'-'+g('day'),hour:parseInt(g('hour'),10)};
 }
-/* раз в день: сообщаем обо всём, что сейчас ниже минимума */
-function decide(low){return {toSend:low};}
-module.exports={critLow,decide,critKey,NODES,accessMsg};
+/* что слать:
+   утром (первый запуск дня, с 7:00) — весь список ниже минимума + дни выплат + срок доступа;
+   днём (8–17) — только позиции, которые упали ниже минимума после предыдущей проверки */
+function plan(low,state,now,manual){
+  const morning=manual||(now.hour>=7&&now.hour<=17&&state._morning!==now.day);
+  let toSend;
+  if(morning)toSend=low;
+  else if(now.hour>=8&&now.hour<=17)toSend=low.filter(x=>!state[x.key]);
+  else return null;
+  const newState={_morning:morning?now.day:(state._morning||null)};
+  low.forEach(x=>{newState[x.key]=state[x.key]||now.day;});
+  if(newState._morning===null)delete newState._morning;
+  return {morning,toSend,newState};
+}
+/* аванс 20-го, зарплата 5-го; если выпадает на субботу/воскресенье — напоминаем в пятницу */
+function payMsg(day){
+  const t=day.split('-').map(Number);
+  const cur=Date.UTC(t[0],t[1]-1,t[2]);
+  const out=[];
+  [[5,'зарплата'],[20,'аванс']].forEach(([d,what])=>{
+    const tgt=Date.UTC(t[0],t[1]-1,d);
+    const wd=new Date(tgt).getUTCDay();
+    const shift=wd===6?1:(wd===0?2:0);
+    if(tgt-shift*86400000===cur){
+      out.push(shift?('💰 Сегодня выдача: '+what+' ('+d+'-е число выпадает на '+(wd===6?'субботу':'воскресенье')+')'):('💰 Сегодня '+what+' ('+d+'-е число)'));
+    }
+  });
+  return out;
+}
+module.exports={critLow,plan,payMsg,critKey,NODES,accessMsg};
 if(require.main===module){
   (async()=>{
     if(!process.env.FIREBASE_SA){console.log('Ключ FIREBASE_SA ещё не добавлен, пропускаю');return;}
@@ -65,20 +92,26 @@ if(require.main===module){
     const data={};
     await Promise.all(NODES.concat(['CritNorms','PushTokens']).map(async n=>{data[n]=(await root.child(n).once('value')).val()||{};}));
     const low=critLow(data);
-    const {toSend}=decide(low);
+    const state=(await root.child('CritState').once('value')).val()||{};
     const now=kyiv();
-    if(process.env.GITHUB_EVENT_NAME==='schedule'&&now.hour!==7){console.log('Сейчас не 7 утра по Киеву, пропускаю');return;}
+    const manual=process.env.GITHUB_EVENT_NAME==='workflow_dispatch';
+    const pl=plan(low,state,now,manual);
+    if(!pl){console.log('Вне рабочих часов (7–17 по Киеву), пропускаю');return;}
+    await root.child('CritState').set(pl.newState);
     const msgs=[];
     const f=v=>String(Math.round(v*100)/100);
-    if(toSend.length){
-      const lines=toSend.slice(0,6).map(x=>x.name+': '+f(x.qty)+' '+x.u+' (мин. '+x.min+')');
-      if(toSend.length>6)lines.push('…и ещё '+(toSend.length-6));
+    if(pl.toSend.length){
+      const lines=pl.toSend.slice(0,6).map(x=>x.name+': '+f(x.qty)+' '+x.u+' (мин. '+x.min+')');
+      if(pl.toSend.length>6)lines.push('…и ещё '+(pl.toSend.length-6));
       msgs.push({title:'🔔 Критический остаток',body:lines.join('\n'),tag:'crit-stock'});
     }
-    const acc=accessMsg(require('fs').readFileSync('index.html','utf8'),now.day);
-    if(acc)msgs.push({title:'⚠️ Срок доступа к сайту',body:acc,tag:'access-exp'});
-    console.log('ниже минимума:',low.length,'сообщений:',msgs.length,'телефонов:',Object.keys(data.PushTokens).length);
+    if(pl.morning){
+      payMsg(now.day).forEach(t=>msgs.push({title:'💰 Выплата',body:t,tag:'payday'}));
+      const acc=accessMsg(require('fs').readFileSync('index.html','utf8'),now.day);
+      if(acc)msgs.push({title:'⚠️ Срок доступа к сайту',body:acc,tag:'access-exp'});
+    }
     const tokens=Object.keys(data.PushTokens);
+    console.log('ниже минимума:',low.length,'сообщений:',msgs.length,'телефонов:',tokens.length,pl.morning?'(утренний запуск)':'(дневной)');
     if(!msgs.length||!tokens.length)return;
     for(const m of msgs){
       const res=await admin.messaging().sendEach(tokens.map(t=>({token:t,data:m,webpush:{headers:{Urgency:'high',TTL:'86400'}}})));
