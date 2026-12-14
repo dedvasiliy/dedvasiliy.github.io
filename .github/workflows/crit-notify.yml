@@ -1,0 +1,21 @@
+name: Критические остатки (раз в день, 7:00 Киев)
+on:
+  schedule:
+    - cron: '0 4 * * *'
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Установка
+        if: env.FIREBASE_SA != ''
+        run: npm install --no-save firebase-admin@12
+      - name: Проверка остатков
+        run: node .github/scripts/crit_notify.js

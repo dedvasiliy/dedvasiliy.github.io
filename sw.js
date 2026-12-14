@@ -10,3 +10,25 @@ self.addEventListener('fetch', (event) => {
   // Просто пропускаем все запросы напрямую, чтобы всегда были свежие данные
   event.respondWith(fetch(event.request));
 });
+
+// Сообщения о критических остатках (приходят с сервера, даже когда программа закрыта)
+self.addEventListener('push', (event) => {
+  let j = {};
+  try { j = event.data ? event.data.json() : {}; } catch (e) { j = {}; }
+  const d = j.data || j.notification || {};
+  const title = d.title || 'Склад';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: d.body || '',
+    vibrate: [200, 100, 200],
+    tag: 'crit-stock',
+    renotify: true
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ('focus' in c) return c.focus(); }
+    return clients.openWindow('/');
+  }));
+});
