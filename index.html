@@ -598,7 +598,17 @@ function setCat(c, noPush){if(!noPush && c !== cur) history.pushState({cat: c}, 
             <button class="btn-main" style="grid-column:span 2;background:#0f172a" onclick="calcFinances()">📊 РАССЧИТАТЬ ПЕРИОД</button>
         </div>
     </div>
-    <div id="finResult"></div>`;
+    <div id="finResult"></div>
+    <div class="card" style="margin-top:10px">
+        <div style="text-align:center;font-weight:900;margin-bottom:8px">РАСХОДЫ ПО МЕСЯЦАМ: ТОВАР И УПАКОВКА</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px">
+            <div><span class="lbl-small">С МЕСЯЦА</span><input type="month" id="mexpFrom"></div>
+            <div><span class="lbl-small">ПО МЕСЯЦ</span><input type="month" id="mexpTo"></div>
+            <button class="btn-main" style="grid-column:span 2;background:#0f766e;margin:0" onclick="mexpBuild()">📊 ПОКАЗАТЬ</button>
+        </div>
+        <div id="mexpOut"></div>
+    </div>`;
+    { const _n=new Date(),_ym=_n.getFullYear()+'-'+String(_n.getMonth()+1).padStart(2,'0');gID('mexpFrom').value=_n.getFullYear()+'-01';gID('mexpTo').value=_ym; }
     
     // Ставим даты по умолчанию (с 1 числа текущего месяца по сегодня)
     const dObj = new Date();
@@ -6134,6 +6144,49 @@ window.printTsList = function() {
     window.print();
 };
 
+/* ===== РАСХОДЫ ПО МЕСЯЦАМ: товар и упаковка ===== */
+window.mexpBuild=async function(doPrint){
+  const m1=gID('mexpFrom').value,m2=gID('mexpTo').value;
+  if(!m1||!m2)return alert('Выберите месяцы!');
+  if(m1>m2)return alert('Начальный месяц позже конечного!');
+  const out=gID('mexpOut');
+  out.innerHTML='<div style="text-align:center;padding:10px;font-weight:900;color:var(--p)">Считаю...</div>';
+  const normD=d=>{if(!d)return '1970-01-01';if(d.includes('T'))d=d.split('T')[0];if(d.includes('.')){const p=d.split('.');if(p.length===3)return p[2]+'-'+p[1]+'-'+p[0];}return d;};
+  const getNum=v=>{if(!v)return 0;const n=parseFloat(String(v).replace(',','.').replace(/[^\d.-]/g,''));return isNaN(n)?0:n;};
+  try{
+    const [sI,sP]=await Promise.all([db.child('ArchIncoming').once('value'),db.child('ArchPackIn').once('value')]);
+    const dInc=sI.val()||{},dPack=sP.val()||{};
+    const months=[];
+    let [y,mo]=m1.split('-').map(Number);const [y2,mo2]=m2.split('-').map(Number);
+    while(y<y2||(y===y2&&mo<=mo2)){months.push(y+'-'+String(mo).padStart(2,'0'));mo++;if(mo>12){mo=1;y++;}}
+    const goods={},pack={};months.forEach(k=>{goods[k]=0;pack[k]=0;});
+    Object.values(dInc).forEach(v=>{if(!v||v.supplier==='Фасовка'||v.supplier==='Свое производство')return;const k=normD(v.date).slice(0,7);if(k in goods)goods[k]+=getNum(v.totalSum);});
+    Object.values(dPack).forEach(v=>{if(!v)return;const k=normD(v.date).slice(0,7);if(k in pack)pack[k]+=getNum(v.totalSum);});
+    const f=v=>v.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+    const th='padding:4px 8px;border:1px solid #000;';
+    const n=months.length;
+    const nowK=new Date().toISOString().slice(0,7);
+    const incl=months[n-1]===nowK&&n>1;
+    const fmt=k=>{const [yy,mm]=k.split('-');return MN[+mm-1]+' '+yy;};
+    const block=(title,col,color)=>{
+      let tot=0,rows='';
+      months.forEach(k=>{const v=col[k];tot+=v;rows+='<tr><td style="'+th+'">'+fmt(k)+'</td><td style="'+th+'text-align:right">'+f(v)+'</td></tr>';});
+      let foot='<tr style="background:#e2e8f0;font-weight:bold"><td style="'+th+'">ИТОГО</td><td style="'+th+'text-align:right">'+f(tot)+'</td></tr>'
+       +'<tr style="background:#fef9c3;font-weight:bold"><td style="'+th+'">СРЕДНИЙ за месяц ('+n+' мес.)</td><td style="'+th+'text-align:right">'+f(tot/n)+'</td></tr>';
+      if(incl){const t2=tot-col[nowK];foot+='<tr style="font-weight:bold"><td style="'+th+'">Средний без текущего месяца ('+(n-1)+' мес.)</td><td style="'+th+'text-align:right">'+f(t2/(n-1))+'</td></tr>';}
+      return '<div style="flex:1 1 260px;min-width:0"><div style="background:'+color+';color:#fff;font-weight:bold;text-align:center;padding:4px;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact">'+title+'</div>'
+       +'<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#cbd5e1"><th style="'+th+'text-align:left">Месяц</th><th style="'+th+'">Сумма, грн</th></tr></thead><tbody>'+rows+foot+'</tbody></table></div>';
+    };
+    const html='<div style="font-family:sans-serif;color:#000;box-sizing:border-box;padding:0 8px 0 2px"><h3 style="text-align:center;margin:0 0 4px">РАСХОДЫ ПО МЕСЯЦАМ</h3>'
+     +'<div style="text-align:center;font-size:12px;margin-bottom:8px">Период: '+fmt(months[0])+' — '+fmt(months[n-1])+'</div>'
+     +'<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">'+block('ТОВАР (закупка)',goods,'#0f766e')+block('УПАКОВКА (закупка)',pack,'#1d4ed8')+'</div></div>';
+    window.tempMexp=html;
+    out.innerHTML=html+'<button class="btn-main" style="background:#0f172a;margin-top:10px" onclick="mexpPrint()">🖨️ ПЕЧАТЬ</button>';
+    if(doPrint)window.mexpPrint();
+  }catch(e){out.innerHTML='<div style="color:#dc2626;font-weight:900;padding:10px">Ошибка: '+esc(e&&e.message?e.message:String(e))+'</div>';}
+};
+window.mexpPrint=function(){gID('print-view').innerHTML='<style>@page{margin:10mm}</style>'+(window.tempMexp||'');window.print();};
 window.calcFinances = async function() {
     const dFrom = gID('finFrom').value;
     const dTo = gID('finTo').value;
