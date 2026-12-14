@@ -3411,7 +3411,8 @@ window.blView=async function(id){
         const pages=await blPages(id,1.4);
         hideLoad();
         gID('mT').innerText=((data.Blanks||{})[id]||{}).name||'Файл';
-        gID('mB').innerHTML=pages.map(p=>`<img src="${p.url}" style="width:100%;border:1px solid #cbd5e1;margin-bottom:8px;background:#fff">`).join('');
+        gID('mB').innerHTML=pages.map(p=>`<img src="${p.url}" style="display:block;max-width:100%;max-height:calc(100vh - 130px);width:auto;height:auto;margin:0 auto 8px;border:1px solid #cbd5e1;background:#fff">`).join('');
+        gID('mdl').querySelector('.modal-box').style.maxWidth='';
         gID('mdl').style.display='flex';
     }catch(e){hideLoad();alert(e&&e.message||e);}
 };
