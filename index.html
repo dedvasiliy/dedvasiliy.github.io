@@ -3443,6 +3443,8 @@ window.CRIT_SECS=[
  {t:'УПАКОВКА И МАТЕРИАЛЫ',c:['Пленка','Пакеты','Скотч 360 грамм','Мешки','Нитки','Этикетка','Стрейч пленка','Термо лента','Гофротара','Скотч'],u:''}
 ];
 window.CRIT_NODES=['Готовая','WeightStock','Stock_DV','Stock_Semi','Stock_Feed','Stock_Raw','Пленка','Пакеты','Скотч 360 грамм','Мешки','Нитки','Этикетка','Стрейч пленка','Термо лента','Гофротара','Скотч'];
+window.CRIT_LBL={'Готовая':'Фасованная продукция','WeightStock':'Покупная (вес)','Stock_DV':'Готовая ДВ (вес)','Stock_Semi':'Полуфабрикат','Stock_Feed':'Отходы / корм','Stock_Raw':'Сырьё','Пленка':'Плёнка','Пакеты':'Пакеты','Скотч 360 грамм':'Скотч 360 г','Мешки':'Мешки','Нитки':'Нитки','Этикетка':'Этикетка','Стрейч пленка':'Стрейч-плёнка','Термо лента':'Термолента','Гофротара':'Гофротара','Скотч':'Скотч'};
+window.critLbl=function(c){return window.CRIT_LBL[c]||c;};
 window.critKey=function(cat,name){return encodeURIComponent(cat+'|'+name).replace(/\./g,'%2E');};
 /* все позиции склада с текущим остатком (сырьё и п/ф — по базовому названию без [поставщик дата]) */
 window.critItems=function(){
@@ -3491,7 +3493,7 @@ window.rCrit=function(c){
       const k=window.critKey(it.cat,it.name),n=norms[k],mn=n?parseFloat(n.min):0;
       const low=mn>0&&it.qty<mn;
       h+='<div class="card" style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin:0 0 4px;'+(low?'border:2px solid #dc2626;background:#fef2f2':'')+'">'
-       +'<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:13px;word-break:break-word">'+esc(it.name)+'</div>'
+       +'<div style="flex:1;min-width:0"><div style="font-size:10px;font-weight:900;color:#2563eb;text-transform:uppercase">'+esc(window.critLbl(it.cat))+'</div><div style="font-weight:900;font-size:13px;word-break:break-word">'+esc(it.name)+'</div>'
        +'<div style="font-size:11px;font-weight:800;color:'+(low?'#dc2626':'#64748b')+'">Сейчас: '+f(it.qty)+' '+esc(it.u)+(low?' — НИЖЕ МИНИМУМА':'')+'</div></div>'
        +'<div style="width:96px"><div style="font-size:9px;font-weight:800;color:#64748b;text-align:center">МИНИМУМ'+(it.u?', '+esc(it.u):'')+'</div>'
        +'<input class="crit-in" type="number" inputmode="decimal" min="0" step="any" value="'+(mn>0?mn:'')+'" placeholder="—" style="width:100%;margin:0;padding:6px;font-size:14px;text-align:center" data-k="'+esc(k)+'" data-cat="'+esc(it.cat)+'" data-n="'+esc(it.name)+'" onchange="critSave(this)"></div></div>';
@@ -3511,9 +3513,9 @@ window.critBanner=function(){
   window._critT=setTimeout(window.critBannerRun,400);
 };
 window.critShowList=function(){
-  const low=window.critLow().sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  const low=window.critLow().sort((a,b)=>(window.critLbl(a.cat)+a.name).localeCompare(window.critLbl(b.cat)+b.name,'ru'));
   const f=v=>Math.round(v*100)/100;
-  gID('mB').innerHTML=(low.length?low.map(x=>'<div class="card" style="padding:6px 8px;margin:0 0 4px;border:1.5px solid #dc2626;background:#fef2f2"><div style="font-weight:900;font-size:13px">'+esc(x.name)+'</div><div style="font-size:12px;font-weight:800;color:#991b1b">Сейчас: '+f(x.qty)+' '+esc(x.u)+' · минимум: '+f(x.min)+' '+esc(x.u)+'</div></div>').join(''):'<div style="text-align:center;padding:14px;font-weight:900;color:#047857">Всё в порядке</div>')
+  gID('mB').innerHTML=(low.length?low.map(x=>'<div class="card" style="padding:6px 8px;margin:0 0 4px;border:1.5px solid #dc2626;background:#fef2f2"><div style="font-size:10px;font-weight:900;color:#2563eb;text-transform:uppercase">'+esc(window.critLbl(x.cat))+'</div><div style="font-weight:900;font-size:13px">'+esc(x.name)+'</div><div style="font-size:12px;font-weight:800;color:#991b1b">Сейчас: '+f(x.qty)+' '+esc(x.u)+' · минимум: '+f(x.min)+' '+esc(x.u)+'</div></div>').join(''):'<div style="text-align:center;padding:14px;font-weight:900;color:#047857">Всё в порядке</div>')
    +'<button class="btn-main" style="background:#2563eb;margin:8px 0 0" onclick="closeModal();setCat(\'CritSet\')">⚙️ НАСТРОИТЬ МИНИМУМЫ</button>';
   gID('mT').innerText='🔔 КРИТИЧЕСКИЕ ОСТАТКИ';gID('mdl').style.display='flex';
 };

@@ -9,6 +9,7 @@ const SECS=[
  {t:'Stock_Raw',c:['Stock_Raw'],u:'кг',base:1},
  {t:'PACK',c:['Пленка','Пакеты','Скотч 360 грамм','Мешки','Нитки','Этикетка','Стрейч пленка','Термо лента','Гофротара','Скотч'],u:''}
 ];
+const LBL={'Готовая':'Фасовка','WeightStock':'Покупная (вес)','Stock_DV':'Готовая ДВ (вес)','Stock_Semi':'Полуфабрикат','Stock_Feed':'Отходы/корм','Stock_Raw':'Сырьё','Пленка':'Плёнка','Пакеты':'Пакеты','Скотч 360 грамм':'Скотч 360 г','Мешки':'Мешки','Нитки':'Нитки','Этикетка':'Этикетка','Стрейч пленка':'Стрейч-плёнка','Термо лента':'Термолента','Гофротара':'Гофротара','Скотч':'Скотч'};
 const NODES=[].concat(...SECS.map(s=>s.c));
 const critKey=(cat,name)=>encodeURIComponent(cat+'|'+name).replace(/\./g,'%2E');
 function critLow(data){
@@ -100,7 +101,7 @@ if(require.main===module){
     const msgs=[];
     const f=v=>String(Math.round(v*100)/100);
     if(pl.toSend.length){
-      const lines=pl.toSend.slice(0,6).map(x=>x.name+': '+f(x.qty)+' '+x.u+' (мин. '+x.min+')');
+      const lines=pl.toSend.slice(0,6).map(x=>(LBL[x.cat]||x.cat)+' · '+x.name+': '+f(x.qty)+' '+x.u+' (мин. '+x.min+')');
       if(pl.toSend.length>6)lines.push('…и ещё '+(pl.toSend.length-6));
       msgs.push({title:'🔔 Критический остаток',body:lines.join('\n'),tag:'crit-stock'});
     }
