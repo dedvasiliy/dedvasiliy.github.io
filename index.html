@@ -6207,8 +6207,9 @@ window.mexpBuild=async function(doPrint){
         rows+='<tr><td style="'+th+'text-align:left">'+esc(nm)+'</td>'+arr.map(v=>'<td style="'+th+'text-align:right">'+f(v,unit)+'</td>').join('')
           +'<td style="'+th+'text-align:right;font-weight:bold;background:#fefce8">'+f(avg,unit)+'</td><td style="'+th+'text-align:right;background:#fefce8">'+f(wk,unit)+'</td></tr>';
       });
-      return '<div style="background:'+color+';color:#fff;font-weight:bold;padding:3px 6px;margin-top:8px;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact">'+title+', '+unit+'</div>'
-        +'<table class="mx" style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px">'+head+'<tbody>'+rows+'</tbody></table>';
+      /* небольшой блок целиком на одной странице; большой идёт дальше с повтором шапки, заголовок не остаётся один внизу листа */
+      return '<div style="margin-top:8px;'+(names.length<=28?'break-inside:avoid;page-break-inside:avoid;':'')+'"><div style="background:'+color+';color:#fff;font-weight:bold;padding:3px 6px;font-size:11px;break-after:avoid;page-break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact">'+title+', '+unit+'</div>'
+        +'<table class="mx" style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px">'+head+'<tbody>'+rows+'</tbody></table></div>';
     };
     let body='';
     window.MEXP_GOODS.forEach(g=>{body+=section('ТОВАР: '+g[1],'#0f766e',goods[g[0]],g[2]);});
