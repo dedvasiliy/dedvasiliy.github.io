@@ -6190,7 +6190,7 @@ window.mexpBuild=async function(doPrint){
     });
     const MS=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
     const f=(v,u)=>{if(!v)return '–';const r=u==='шт'?Math.round(v):Math.round(v*10)/10;return r.toLocaleString('ru-RU');};
-    const th='padding:2px 4px;border:1px solid #000;';
+    const th='padding:1px 2px;border:1px solid #000;';
     const head='<thead><tr style="background:#cbd5e1"><th style="'+th+'text-align:left">Позиция</th>'
       +months.map(k=>{const [yy,mm]=k.split('-');return '<th style="'+th+'">'+MS[+mm-1]+' '+yy.slice(2)+(k===nowK?'*':'')+'</th>';}).join('')
       +'<th style="'+th+'background:#fef9c3">Средний<br>за мес.</th><th style="'+th+'background:#fef9c3">≈ в<br>неделю</th></tr></thead>';
@@ -6208,7 +6208,7 @@ window.mexpBuild=async function(doPrint){
           +'<td style="'+th+'text-align:right;font-weight:bold;background:#fefce8">'+f(avg,unit)+'</td><td style="'+th+'text-align:right;background:#fefce8">'+f(wk,unit)+'</td></tr>';
       });
       return '<div style="background:'+color+';color:#fff;font-weight:bold;padding:3px 6px;margin-top:8px;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact">'+title+', '+unit+'</div>'
-        +'<table style="width:100%;border-collapse:collapse;font-size:10px">'+head+'<tbody>'+rows+'</tbody></table>';
+        +'<table class="mx" style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px">'+head+'<tbody>'+rows+'</tbody></table>';
     };
     let body='';
     window.MEXP_GOODS.forEach(g=>{body+=section('ТОВАР: '+g[1],'#0f766e',goods[g[0]],g[2]);});
@@ -6222,7 +6222,7 @@ window.mexpBuild=async function(doPrint){
     if(doPrint)window.mexpPrint();
   }catch(e){out.innerHTML='<div style="color:#dc2626;font-weight:900;padding:10px">Ошибка: '+esc(e&&e.message?e.message:String(e))+'</div>';}
 };
-window.mexpPrint=function(){gID('print-view').innerHTML='<style>@page{size:A4 landscape;margin:8mm}</style>'+(window.tempMexp||'');window.print();};
+window.mexpPrint=function(){gID('print-view').innerHTML='<style>@page{size:A4 portrait;margin:7mm}#print-view table.mx th:first-child,#print-view table.mx td:first-child{width:23%;word-break:break-word}#print-view table.mx th{font-size:7.5px;line-height:1.05}#print-view table.mx tr{break-inside:avoid;page-break-inside:avoid}#print-view table.mx thead{display:table-header-group}</style>'+(window.tempMexp||'');window.print();};
 window.calcFinances = async function() {
     const dFrom = gID('finFrom').value;
     const dTo = gID('finTo').value;
