@@ -42,10 +42,9 @@ function accessMsg(html,day){
   const left=Math.round((exp-cur)/86400000);
   const ds=m[1]+'.'+m[2]+'.'+m[3];
   if(left>warn)return null;
-  if(left>1)return 'Доступ к сайту истекает '+ds+' (осталось дней: '+left+'). Продли вовремя.';
-  if(left===1)return 'Доступ к сайту истекает завтра, '+ds+'.';
-  if(left===0)return 'Доступ к сайту истекает сегодня, '+ds+'.';
-  return 'Срок доступа к сайту истёк '+ds+'!';
+  if(left>1)return 'Доступ к сайту закроется '+ds+' в 00:00 (осталось дней: '+left+'). Продли вовремя.';
+  if(left===1)return 'Доступ к сайту закроется завтра, '+ds+', в 00:00.';
+  return 'Доступ к сайту закрыт с '+ds+'! Продли дату.';
 }
 function kyiv(){
   const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
