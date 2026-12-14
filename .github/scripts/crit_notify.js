@@ -124,5 +124,5 @@ if(require.main===module){
       }
       console.log('отправлено:',m.title,res.successCount);
     }
-  })().catch(e=>{console.error(e);process.exit(1);});
+  })().then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1);});
 }
