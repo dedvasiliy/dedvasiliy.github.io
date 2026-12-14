@@ -737,6 +737,8 @@ function rBnStock(c){
  const isLinked = (base) => !!(shipMode && yNorms[normName(base)]);
  const linkedEv = {};
  const linkedStock = {};
+ const rawLeft = {};
+ const linkedInfo = {};
  let evSeq = 0;
  const addEv = (base, ev) => { if(!linkedEv[base]) linkedEv[base] = []; ev.i = evSeq++; linkedEv[base].push(ev); };
  const rawEv = {};
@@ -889,6 +891,7 @@ function rBnStock(c){
   });
  });
 
+ if(shipMode) Object.keys(ySet.norms || {}).forEach(k => { if(parseFloat(ySet.norms[k]) > 0 && (window.BN_YIELD_RAW || {})[k] !== undefined) ensureItem(cleanBaseName(k)); });
  // --- Позиции с нормой выхода: строго по датам ---
  Object.keys(items).forEach(b => { if(isLinked(b) && !linkedEv[b]) linkedEv[b] = []; });
  const startStock = (base, w) => { ensureItem(base); const dd = items[base]; let st0 = 0; if(dd.hasCorr){ st0 = dd.corrKg; if(!st0 && dd.corrPcs && w>0) st0 = dd.corrPcs*w; } return st0; };
@@ -925,6 +928,7 @@ function rBnStock(c){
    if(used > 0) wheatBreak[base] = {raw: rk, kg: ((wheatBreak[base] && wheatBreak[base].kg) || 0) + used};
   });
   ensureItem(rk);
+  rawLeft[rk] = rawStock;
   items[rk].inKg = rIn; items[rk].outKg = rOut;
   otherRaws[rk].forEach(base => { linkedStock[base] = pStock[base]; });
  });
@@ -945,7 +949,11 @@ function rBnStock(c){
   
   let remKg=0, remPcs=0;
   if(linkedStock[base] !== undefined){
-   remKg = linkedStock[base];
+   const rkL = yRaw[normName(base)] || 'Пшеница';
+   const pcN = yNorms[normName(base)] || 100;
+   const fromRaw = Math.max(0, rawLeft[rkL] || 0) * pcN / 100;
+   linkedInfo[base] = {doc: linkedStock[base], raw: fromRaw, rk: rkL, pc: pcN};
+   remKg = linkedStock[base] + fromRaw;
    remPcs = wRatio>0 ? remKg/wRatio : 0;
   } else if(d.hasCorr && !d.corrDate){
    remKg = d.corrKg;
@@ -981,12 +989,18 @@ function rBnStock(c){
    <div style="font-weight:900;font-size:13px;" data-rawname="${esc(base)}">${esc(isRawRow ? base.replace(/\s*\(сырьё\)$/,'') : base)}</div>
    <div class="${valCls}" style="font-weight:900;font-size:13px;text-align:right;">${rightTxt}</div>
   </div>`;
-  if(isRawRow) rawHtml += cardHtml; else prodHtml += cardHtml;
+  let infoHtml = '';
+  if(linkedInfo[base]){
+   const li = linkedInfo[base];
+   infoHtml = `<div class="no-print" style="font-size:10px;color:#64748b;margin:-3px 0 8px 8px;line-height:1.3">по документам ${(Math.round(li.doc*100)/100)} кг + из сырья «${esc(String(li.rk).replace(/\s*\(сырьё\)$/,'').toLowerCase())}» ${Math.round(li.raw)} кг (норма ${li.pc}%)</div>`;
+  }
+  if(isRawRow) rawHtml += cardHtml; else prodHtml += cardHtml + infoHtml;
  });
  const secHead = (t, c) => `<div style="text-align:center;font-weight:900;font-size:11px;letter-spacing:1px;color:${c};background:#f1f5f9;border-radius:8px;padding:6px;margin:10px 0 6px;">${t}</div>`;
  if(prodHtml) screenHtml += secHead('ГОТОВАЯ ПРОДУКЦИЯ', '#065f46') + prodHtml;
  if(rawHtml) screenHtml += secHead('СЫРЬЁ', '#92400e') + rawHtml;
 
+ if(Object.keys(linkedInfo).length) screenHtml += `<div class="no-print" style="font-size:10px;color:#92400e;background:#fffbeb;border-radius:8px;padding:6px 8px;margin-top:4px;line-height:1.4"><b>Доступно к продаже</b> = товар по документам + сырьё × норма выхода. Позиции из одного сырья делят один остаток: продажа одной уменьшает доступное по остальным.</div>`;
  if(shipMode && Object.keys(wheatBreak).length){
   const wb = Object.keys(wheatBreak).sort().map(k=>`${esc(k)} (${esc(String(wheatBreak[k].raw).replace(/\s*\(сырьё\)$/,'').toLowerCase())}): ${Math.round(wheatBreak[k].kg)} кг`).join(' · ');
   screenHtml += `<div class="no-print" style="font-size:10px;color:#475569;background:#f1f5f9;border-radius:8px;padding:6px 8px;margin-top:4px;line-height:1.4"><b>Сырьё списано по нормам выхода (при отгрузке):</b><br>${wb}</div>`;
