@@ -17,12 +17,21 @@ self.addEventListener('push', (event) => {
   try { j = event.data ? event.data.json() : {}; } catch (e) { j = {}; }
   const d = j.data || j.notification || {};
   const title = d.title || 'Склад';
-  event.waitUntil(self.registration.showNotification(title, {
-    body: d.body || '',
-    vibrate: [200, 100, 200],
+  const body = d.body || '';
+  const save = caches.open('notif-log').then(async (c) => {
+    let arr = [];
+    try { const r = await c.match('/__notiflog'); if (r) arr = await r.json(); } catch (e) {}
+    arr.unshift({ t: Date.now(), title: title, body: body });
+    arr = arr.slice(0, 20);
+    await c.put('/__notiflog', new Response(JSON.stringify(arr)));
+  }).catch(() => {});
+  event.waitUntil(Promise.all([save, self.registration.showNotification(title, {
+    body: body,
+    vibrate: [400, 150, 400, 150, 400],
+    requireInteraction: true,
     tag: d.tag || 'crit-stock',
     renotify: true
-  }));
+  })]));
 });
 
 self.addEventListener('notificationclick', (event) => {
@@ -30,10 +39,10 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) {
       if ('focus' in c) {
-        c.postMessage({ type: 'goHome' });   // открытая программа переходит на главную
+        c.postMessage({ type: 'goHome' });   // открытая программа: главная + окно с текстом оповещений
         return c.focus();
       }
     }
-    return clients.openWindow('/');          // закрытая — открывается на главной
+    return clients.openWindow('/?n=1');      // закрытая: после входа покажет текст оповещений
   }));
 });

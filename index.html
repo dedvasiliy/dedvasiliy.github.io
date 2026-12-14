@@ -3533,7 +3533,15 @@ window.critBannerRun=function(){
 
 /* ===== ПУШ-ОПОВЕЩЕНИЯ (на телефон, даже когда программа закрыта) ===== */
 window.CRIT_VAPID='BCCw47n-_VwWpnvdD1lfZZumEuqMRiwogiiGK794iFmJ4CGHw2UG-WTVGTiGf-H-SSXj3aSLE5csTlHhosvxTEY';
-try{navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='goHome'&&typeof isLogged!=='undefined'&&isLogged){try{closeModal();}catch(x){}setCat('Home');}});}catch(e){}
+window.notifShow=async function(){
+  let arr=[];
+  try{const c=await caches.open('notif-log');const r=await c.match('/__notiflog');if(r)arr=await r.json();}catch(e){}
+  const f=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+  gID('mB').innerHTML=arr.length?arr.slice(0,10).map(x=>'<div class="card" style="padding:8px;margin:0 0 6px"><div style="font-size:11px;font-weight:800;color:#64748b">'+f(x.t)+'</div><div style="font-weight:900;font-size:13px">'+esc(x.title)+'</div><div style="font-size:13px;font-weight:700;white-space:pre-line">'+esc(x.body)+'</div></div>').join(''):'<div style="text-align:center;padding:14px;font-weight:900;color:#64748b">Оповещений пока нет</div>';
+  gID('mT').innerText='🔔 ОПОВЕЩЕНИЯ';gID('mdl').style.display='flex';
+};
+try{navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='goHome'&&typeof isLogged!=='undefined'&&isLogged){try{closeModal();}catch(x){}setCat('Home');setTimeout(window.notifShow,300);}});}catch(e){}
+try{if(/[?&]n=1/.test(location.search)){history.replaceState(null,'',location.pathname);let _nt=0;const _ni=setInterval(()=>{_nt++;if(typeof isLogged!=='undefined'&&isLogged){clearInterval(_ni);setTimeout(window.notifShow,800);}else if(_nt>600)clearInterval(_ni);},1000);}}catch(e){}
 window.critPushStatus=function(){
   const el=gID('critPushBox');if(!el)return;
   let on=false;try{on=!!localStorage.getItem('critPushTok');}catch(e){}
