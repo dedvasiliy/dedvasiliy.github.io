@@ -9948,12 +9948,12 @@ window.ptParams=function(t){
 window.ptPreview=function(t,old,full){
     const p=window.ptParams(t),po=old?window.ptParams(old):null;
     const hr=window.ptHr(),hp=Math.round(hr.h*hr.r),oR=window.ptOldRate();
-    const th='padding:4px;text-align:right;',bl='border-left:2px solid #94a3b8;';
+    const th='padding:3px;text-align:right;',bl='border-left:2px solid #94a3b8;';
     let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700">'
      +'<tr style="position:sticky;top:0;z-index:2"><th style="background:#e2e8f0;padding:4px;text-align:left"></th>'
-     +'<th colspan="2" style="background:#cbd5e1;text-align:center;padding:3px;'+bl+'">БЫЛО (старый тариф)</th>'
-     +'<th colspan="'+(full?4:3)+'" style="background:#bfdbfe;text-align:center;padding:3px;'+bl+'">СТАЛО (таблица)</th>'
-     +'<th style="background:#bbf7d0;text-align:center;padding:3px;'+bl+'">РАЗНИЦА</th></tr>'
+     +'<th colspan="2" style="background:#cbd5e1;text-align:center;padding:3px;white-space:nowrap;'+bl+'">БЫЛО (старый)</th>'
+     +'<th colspan="'+(full?4:3)+'" style="background:#bfdbfe;text-align:center;padding:3px;white-space:nowrap;'+bl+'">СТАЛО (таблица)</th>'
+     +'<th style="background:#bbf7d0;text-align:center;padding:3px;white-space:nowrap;'+bl+'">РАЗНИЦА</th></tr>'
      +'<tr style="background:#e2e8f0;position:sticky;top:22px;z-index:2"><th style="padding:4px;text-align:left">Тонн</th>'
      +'<th style="'+th+bl+'">Выраб.</th><th style="'+th+'">Всего</th>'
      +'<th style="'+th+bl+'">коп/кг</th>'+(full?'<th style="'+th+'">грн/т</th>':'')+'<th style="'+th+'">Выраб.</th><th style="'+th+'">Всего</th>'
@@ -9963,7 +9963,7 @@ window.ptPreview=function(t,old,full){
         const r=x===0?(p.on?p.r0:0):window.progRateP(x,p),pay=Math.round(x*1000*r);
         const ro=po?(x===0?(po.on?po.r0:0):window.progRateP(x,po)):0,payO=Math.round(x*1000*ro);
         const diff=po&&pay!==payO,payS=Math.round(x*oR),d=pay-payS;
-        const td='padding:3px 4px;text-align:right;';
+        const td='padding:3px 3px;text-align:right;';
         h+='<tr style="border-bottom:1px solid #e2e8f0'+(r>0?'':';color:#94a3b8')+(diff?';background:#fef9c3':'')+'"><td style="padding:3px 4px">'+x+'</td>'
          +'<td style="'+td+bl+'color:#64748b">'+payS+'</td><td style="'+td+'color:#64748b">'+(payS+hp)+'</td>'
          +'<td style="'+td+bl+'">'+(x>0&&r>0?+(r*100).toFixed(2):'—')+'</td>'+(full?'<td style="'+td+'">'+(x>0&&r>0?(r*1000).toFixed(1):'—')+'</td>':'')
@@ -9993,7 +9993,7 @@ window.ptBoxes=function(t,po,small){
       +fld('Порог, тонн',mt(t.minT),mt(ov.minT))
       +fld('Ставка на пороге, копеек за 1 кг',kc(t.r0,100),kc(ov.r0,100))
       +fld('Прирост ставки за каждую тонну выработки, копеек к ставке за 1 кг',kc(t.d,1000),kc(ov.d,1000))
-      +fld('С какой тонны медленнее',t2(t.t2),t2(ov.t2))
+      +fld('С какой тонны прирост меняется',t2(t.t2),t2(ov.t2))
       +fld('Прирост за каждую тонну после неё, копеек к ставке за 1 кг',d2(t.d2),d2(ov.d2))
       +(small?'':fld('Почасовая',o.h+' ч × '+o.r+' грн = '+Math.round(o.h*o.r)+' грн',o.h+' ч × '+o.r+' грн = '+Math.round(o.h*o.r)+' грн')+fld('Старый тариф (для сравнения)',window.ptOldRate()+' грн за тонну',window.ptOldRate()+' грн за тонну'))
       +'</div>';
@@ -10044,8 +10044,8 @@ window.ptEdit=function(id){
     gID('mT').innerText=id?'ИЗМЕНИТЬ ТАБЛИЦУ':'НОВАЯ ТАБЛИЦА';
     gID('mB').innerHTML='<input type="text" id="ptName" value="'+esc(t.name)+'" placeholder="Название, например: Таблица №5" style="width:100%;margin:0 0 6px;padding:6px 8px;font-size:14px"><div class="grid-2" style="gap:6px">'
      +f('Порог, тонн (0 = с 1-го кг)','ptMinT',t.minT,'4')+f('Ставка на пороге, КОПЕЕК за 1 кг','ptR0',t.r0,'3.5')+f('Прирост ставки за каждую ТОННУ выработки, копеек к ставке за 1 кг','ptD',t.d,'1')
-     +f('С какой тонны медленнее (пусто = нет)','ptT2',t.t2,'8')+f('Прирост за каждую тонну после неё, копеек к ставке за 1 кг','ptD2',t.d2,'0.3')+'</div>'
-     +window.ptHrBox()+'<div style="font-size:10px;font-weight:800;color:#64748b;margin:2px 0 2px">ТАК БУДЕТ СЧИТАТЬСЯ'+(id?' (жёлтым — что изменилось)':'')+':</div><div id="ptLive" style="max-height:27vh;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px"></div>'
+     +f('С какой тонны прирост другой (можно больше или меньше; пусто = нет)','ptT2',t.t2,'8')+f('Прирост за каждую тонну после неё, копеек к ставке за 1 кг','ptD2',t.d2,'0.3')+'</div>'
+     +window.ptHrBox()+'<div style="font-size:10px;font-weight:800;color:#64748b;margin:2px 0 2px">ТАК БУДЕТ СЧИТАТЬСЯ'+(id?' (жёлтым — что изменилось)':'')+':</div><div id="ptLive" style="overflow-x:auto;max-height:27vh;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px"></div>'
      +'<div style="display:grid;grid-template-columns:1.3fr .8fr 1fr;gap:6px;margin-top:6px"><button class="btn-main" style="background:#047857;margin:0;padding:10px" onclick="ptSaveForm()">💾 СОХРАНИТЬ</button><button class="btn-main" style="background:#0f172a;margin:0;padding:10px" onclick="var f=ptForm();ptPrint(f,f.name,window._ptOld)">🖨</button><button class="btn-main" style="background:#64748b;margin:0;padding:10px" onclick="ptOpen()">← НАЗАД</button></div>';
     gID('mdl').style.display='flex';window._ptRefresh=window.ptLive;window.ptLive();
 };
