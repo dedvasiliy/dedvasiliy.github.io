@@ -1,0 +1,23 @@
+name: Выложить запуск оповещений в Firebase
+on:
+  push:
+    paths: ['functions/**', 'firebase.json', '.github/workflows/deploy-functions.yml']
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Установка
+        run: cd functions && npm install --no-audit --no-fund
+      - name: Выкладка
+        run: |
+          printf '%s' "$FIREBASE_SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@13 deploy --only functions --project myproductionapp-bd872 --non-interactive --force

@@ -1,7 +1,5 @@
 name: Оповещения (остатки, выплаты, срок доступа)
 on:
-  schedule:
-    - cron: '0 4-15 * * *'
   workflow_dispatch:
 jobs:
   notify:
