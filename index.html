@@ -9937,9 +9937,10 @@ window.ptPreview=function(t,old){
     const p=window.ptParams(t),po=old?window.ptParams(old):null;
     const st0=0.5;
     let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700"><tr style="background:#e2e8f0;position:sticky;top:0"><th style="padding:4px;text-align:left">Тонн</th><th style="padding:4px;text-align:right">коп/кг</th><th style="padding:4px;text-align:right">грн/т</th><th style="padding:4px;text-align:right">Выработка</th>'+(po?'<th style="padding:4px;text-align:right">Было</th>':'')+'</tr>';
-    for(let x=st0;x<=12.001;x+=0.5){
-        const r=window.progRateP(x,p),pay=Math.round(x*1000*r);
-        const ro=po?window.progRateP(x,po):0,payO=Math.round(x*1000*ro);
+    const xs=[0];for(let i=1;i<=10;i++)xs.push(i/10);for(let x=1.5;x<=12.001;x+=0.5)xs.push(x);
+    for(const x of xs){
+        const r=x===0?(p.on?p.r0:0):window.progRateP(x,p),pay=Math.round(x*1000*r);
+        const ro=po?(x===0?(po.on?po.r0:0):window.progRateP(x,po)):0,payO=Math.round(x*1000*ro);
         const diff=po&&pay!==payO;
         h+='<tr style="border-bottom:1px solid #e2e8f0'+(r>0?'':';color:#94a3b8')+(diff?';background:#fef9c3':'')+'"><td style="padding:3px 4px">'+x+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?+(r*100).toFixed(2):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?(r*1000).toFixed(1):'—')+'</td><td style="padding:3px 4px;text-align:right'+(diff?';color:#b45309':'')+'">'+pay+'</td>'+(po?'<td style="padding:3px 4px;text-align:right;color:#64748b">'+payO+'</td>':'')+'</tr>';
     }
