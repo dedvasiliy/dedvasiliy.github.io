@@ -9935,16 +9935,25 @@ window.ptParams=function(t){
 };
 window.ptPreview=function(t,old){
     const p=window.ptParams(t),po=old?window.ptParams(old):null;
+    const hr=window.ptHr(),hp=Math.round(hr.h*hr.r);
     const st0=0.5;
-    let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700"><tr style="background:#e2e8f0;position:sticky;top:0"><th style="padding:4px;text-align:left">Тонн</th><th style="padding:4px;text-align:right">коп/кг</th><th style="padding:4px;text-align:right">грн/т</th><th style="padding:4px;text-align:right">Выработка</th>'+(po?'<th style="padding:4px;text-align:right">Было</th>':'')+'</tr>';
+    let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700"><tr style="background:#e2e8f0;position:sticky;top:0"><th style="padding:4px;text-align:left">Тонн</th><th style="padding:4px;text-align:right">коп/кг</th><th style="padding:4px;text-align:right">грн/т</th><th style="padding:4px;text-align:right">Выработка</th><th style="padding:4px;text-align:right">Всего</th>'+(po?'<th style="padding:4px;text-align:right">Было всего</th>':'')+'</tr>';
     const xs=[];for(let i=0;i<=12;i++)xs.push(i);
     for(const x of xs){
         const r=x===0?(p.on?p.r0:0):window.progRateP(x,p),pay=Math.round(x*1000*r);
         const ro=po?(x===0?(po.on?po.r0:0):window.progRateP(x,po)):0,payO=Math.round(x*1000*ro);
         const diff=po&&pay!==payO;
-        h+='<tr style="border-bottom:1px solid #e2e8f0'+(r>0?'':';color:#94a3b8')+(diff?';background:#fef9c3':'')+'"><td style="padding:3px 4px">'+x+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?+(r*100).toFixed(2):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?(r*1000).toFixed(1):'—')+'</td><td style="padding:3px 4px;text-align:right'+(diff?';color:#b45309':'')+'">'+pay+'</td>'+(po?'<td style="padding:3px 4px;text-align:right;color:#64748b">'+payO+'</td>':'')+'</tr>';
+        h+='<tr style="border-bottom:1px solid #e2e8f0'+(r>0?'':';color:#94a3b8')+(diff?';background:#fef9c3':'')+'"><td style="padding:3px 4px">'+x+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?+(r*100).toFixed(2):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?(r*1000).toFixed(1):'—')+'</td><td style="padding:3px 4px;text-align:right'+(diff?';color:#b45309':'')+'">'+pay+'</td><td style="padding:3px 4px;text-align:right;font-weight:900">'+(pay+hp)+'</td>'+(po?'<td style="padding:3px 4px;text-align:right;color:#64748b">'+(payO+hp)+'</td>':'')+'</tr>';
     }
     return h+'</table>';
+};
+window.ptHr=function(){let o={h:9,r:170};try{const x=JSON.parse(localStorage.getItem('ptHr')||'null');if(x&&x.h>=0&&x.r>=0)o=x;}catch(e){}return o;};
+window.ptHrSet=function(){const h=parseFloat(String(gID('ptHrH').value).replace(',','.'))||0,r=parseFloat(String(gID('ptHrR').value).replace(',','.'))||0;try{localStorage.setItem('ptHr',JSON.stringify({h:h,r:r}));}catch(e){}gID('ptHrT').innerText='= '+Math.round(h*r)+' грн';(window._ptRefresh||function(){})();};
+window.ptHrBox=function(){const o=window.ptHr();return '<div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#334155;margin:4px 0"><span>Почасовая:</span><input type="number" step="any" id="ptHrH" value="'+o.h+'" oninput="ptHrSet()" style="margin:0;padding:4px 6px;font-size:13px;width:52px"><span>ч ×</span><input type="number" step="any" id="ptHrR" value="'+o.r+'" oninput="ptHrSet()" style="margin:0;padding:4px 6px;font-size:13px;width:64px"><span>грн</span><span id="ptHrT" style="color:#047857">= '+Math.round(o.h*o.r)+' грн</span></div>';};
+window.ptPrint=function(t,name){
+    const o=window.ptHr();
+    const h='<div style="font-family:sans-serif;color:#000;padding:10px"><div style="font-size:18px;font-weight:900;margin-bottom:4px">'+esc(name||t.name||'Таблица оплаты выработки')+'</div><div style="font-size:12px;margin-bottom:4px">'+esc(window.ptRule(t))+'</div><div style="font-size:12px;margin-bottom:8px">Почасовая оплата: '+o.h+' ч × '+o.r+' грн = '+Math.round(o.h*o.r)+' грн. Ставка растёт с каждым килограммом. С порога все тонны смены оплачиваются по ставке достигнутого объёма. «Всего» = выработка + почасовая.</div>'+window.ptPreview(t).replace(/font-size:12px/,'font-size:14px').replace(/position:sticky;top:0/,'')+'</div>';
+    gID('print-view').innerHTML=h;window.print();
 };
 window.ptOpen=function(){
     const st=window.ptState();
@@ -9969,7 +9978,8 @@ window.ptApply=async function(id,key){
 window.ptView=function(id){
     const t=window.ptState().tables[id];if(!t)return;
     gID('mT').innerText=t.name;
-    gID('mB').innerHTML='<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:6px">'+esc(window.ptRule(t))+'<br>С порога все тонны смены оплачиваются по ставке достигнутого объёма.</div>'+window.ptPreview(t)+'<button class="btn-main" style="background:#64748b;margin:8px 0 0" onclick="ptOpen()">← НАЗАД</button>';
+    gID('mB').innerHTML='<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:6px">'+esc(window.ptRule(t))+'<br>С порога все тонны смены оплачиваются по ставке достигнутого объёма.</div>'+window.ptHrBox()+'<div id="ptViewT">'+window.ptPreview(t)+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button class="btn-main" style="background:#0f172a;margin:0" onclick="ptPrint(window._ptViewT,window._ptViewT.name)">🖨 ПЕЧАТЬ</button><button class="btn-main" style="background:#64748b;margin:0" onclick="ptOpen()">← НАЗАД</button></div>';
+    window._ptViewT=t;window._ptRefresh=function(){gID('ptViewT').innerHTML=window.ptPreview(t);};
 };
 window._ptEditId='';
 window.ptEdit=function(id){
@@ -9984,9 +9994,9 @@ window.ptEdit=function(id){
     gID('mB').innerHTML='<input type="text" id="ptName" value="'+esc(t.name)+'" placeholder="Название, например: Таблица №5" style="width:100%;margin:0 0 6px;padding:6px 8px;font-size:14px"><div class="grid-2" style="gap:6px">'
      +f('Порог, тонн (0 = с 1-го кг)','ptMinT',t.minT,'4')+f('Ставка на пороге, КОПЕЕК за 1 кг','ptR0',t.r0,'3.5')+f('Прирост ставки за каждую ТОННУ выработки, копеек к ставке за 1 кг','ptD',t.d,'1')
      +f('С какой тонны медленнее (пусто = нет)','ptT2',t.t2,'8')+f('Прирост за каждую тонну после неё, копеек к ставке за 1 кг','ptD2',t.d2,'0.3')+'</div>'
-     +'<div style="font-size:10px;font-weight:800;color:#64748b;margin:6px 0 2px">ТАК БУДЕТ СЧИТАТЬСЯ'+(id?' (жёлтым — что изменилось, «Было» — до правки)':'')+':</div><div id="ptLive" style="max-height:30vh;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px"></div>'
-     +'<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:6px;margin-top:6px"><button class="btn-main" style="background:#047857;margin:0;padding:10px" onclick="ptSaveForm()">💾 СОХРАНИТЬ</button><button class="btn-main" style="background:#64748b;margin:0;padding:10px" onclick="ptOpen()">← НАЗАД</button></div>';
-    gID('mdl').style.display='flex';window.ptLive();
+     +window.ptHrBox()+'<div style="font-size:10px;font-weight:800;color:#64748b;margin:2px 0 2px">ТАК БУДЕТ СЧИТАТЬСЯ'+(id?' (жёлтым — что изменилось, «Было» — до правки)':'')+':</div><div id="ptLive" style="max-height:27vh;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px"></div>'
+     +'<div style="display:grid;grid-template-columns:1.3fr .8fr 1fr;gap:6px;margin-top:6px"><button class="btn-main" style="background:#047857;margin:0;padding:10px" onclick="ptSaveForm()">💾 СОХРАНИТЬ</button><button class="btn-main" style="background:#0f172a;margin:0;padding:10px" onclick="var f=ptForm();ptPrint(f,f.name)">🖨</button><button class="btn-main" style="background:#64748b;margin:0;padding:10px" onclick="ptOpen()">← НАЗАД</button></div>';
+    gID('mdl').style.display='flex';window._ptRefresh=window.ptLive;window.ptLive();
 };
 window.ptForm=function(){const g10=i=>{const v=g(i);return v===''?'':String(+(parseFloat(v)/10).toFixed(7));};const g=i=>{const v=String(gID(i).value||'').replace(',','.').trim();return v===''?'':String(+(parseFloat(v)/100).toFixed(6));};return {name:(gID('ptName').value||'').trim(),minT:gID('ptMinT').value,r0:g('ptR0'),d:g10('ptD'),t2:gID('ptT2').value,d2:g10('ptD2')};};
 window.ptLive=function(){if(gID('ptLive'))gID('ptLive').innerHTML=window.ptPreview(window.ptForm(),window._ptOld||null);};
