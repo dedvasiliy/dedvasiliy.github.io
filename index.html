@@ -9945,17 +9945,30 @@ window.ptParams=function(t){
     const n=x=>parseFloat(String(x==null?'':x).replace(',','.'))||0;
     return {on:n(t.r0)>0,minT:n(t.minT),r0:n(t.r0),d:n(t.d),t2:n(t.t2),d2:n(t.d2)};
 };
-window.ptPreview=function(t,old){
+window.ptPreview=function(t,old,full){
     const p=window.ptParams(t),po=old?window.ptParams(old):null;
     const hr=window.ptHr(),hp=Math.round(hr.h*hr.r),oR=window.ptOldRate();
-    const st0=0.5;
-    let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700"><tr style="background:#e2e8f0;position:sticky;top:0"><th style="padding:4px;text-align:left">Тонн</th><th style="padding:4px;text-align:right">коп/кг</th><th style="padding:4px;text-align:right">грн/т</th><th style="padding:4px;text-align:right">Выработка</th><th style="padding:4px;text-align:right">Старый тариф</th><th style="padding:4px;text-align:right">Разница</th><th style="padding:4px;text-align:right">Всего</th></tr>';
+    const th='padding:4px;text-align:right;',bl='border-left:2px solid #94a3b8;';
+    let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700">'
+     +'<tr style="position:sticky;top:0;z-index:2"><th style="background:#e2e8f0;padding:4px;text-align:left"></th>'
+     +'<th colspan="2" style="background:#cbd5e1;text-align:center;padding:3px;'+bl+'">БЫЛО (старый тариф)</th>'
+     +'<th colspan="'+(full?4:3)+'" style="background:#bfdbfe;text-align:center;padding:3px;'+bl+'">СТАЛО (таблица)</th>'
+     +'<th style="background:#bbf7d0;text-align:center;padding:3px;'+bl+'">РАЗНИЦА</th></tr>'
+     +'<tr style="background:#e2e8f0;position:sticky;top:22px;z-index:2"><th style="padding:4px;text-align:left">Тонн</th>'
+     +'<th style="'+th+bl+'">Выраб.</th><th style="'+th+'">Всего</th>'
+     +'<th style="'+th+bl+'">коп/кг</th>'+(full?'<th style="'+th+'">грн/т</th>':'')+'<th style="'+th+'">Выраб.</th><th style="'+th+'">Всего</th>'
+     +'<th style="'+th+bl+'">Всего</th></tr>';
     const xs=[],stp=window.ptStep();for(let i=0;i*stp<=12.0001;i++)xs.push(+(i*stp).toFixed(2));
     for(const x of xs){
         const r=x===0?(p.on?p.r0:0):window.progRateP(x,p),pay=Math.round(x*1000*r);
         const ro=po?(x===0?(po.on?po.r0:0):window.progRateP(x,po)):0,payO=Math.round(x*1000*ro);
-        const diff=po&&pay!==payO,payS=Math.round(x*oR);
-        h+='<tr style="border-bottom:1px solid #e2e8f0'+(r>0?'':';color:#94a3b8')+(diff?';background:#fef9c3':'')+'"><td style="padding:3px 4px">'+x+'</td><td style="padding:3px 4px;text-align:right">'+(x>0&&r>0?+(r*100).toFixed(2):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(x>0&&r>0?(r*1000).toFixed(1):'—')+'</td><td style="padding:3px 4px;text-align:right'+(diff?';color:#b45309':'')+'">'+pay+'</td><td style="padding:3px 4px;text-align:right;color:#64748b">'+payS+'</td><td style="padding:3px 4px;text-align:right;font-weight:900;color:'+(pay>payS?'#047857':pay<payS?'#b91c1c':'#94a3b8')+'">'+(pay>payS?'+':'')+(pay-payS)+'</td><td style="padding:3px 4px;text-align:right;font-weight:900">'+(pay+hp)+'</td></tr>';
+        const diff=po&&pay!==payO,payS=Math.round(x*oR),d=pay-payS;
+        const td='padding:3px 4px;text-align:right;';
+        h+='<tr style="border-bottom:1px solid #e2e8f0'+(r>0?'':';color:#94a3b8')+(diff?';background:#fef9c3':'')+'"><td style="padding:3px 4px">'+x+'</td>'
+         +'<td style="'+td+bl+'color:#64748b">'+payS+'</td><td style="'+td+'color:#64748b">'+(payS+hp)+'</td>'
+         +'<td style="'+td+bl+'">'+(x>0&&r>0?+(r*100).toFixed(2):'—')+'</td>'+(full?'<td style="'+td+'">'+(x>0&&r>0?(r*1000).toFixed(1):'—')+'</td>':'')
+         +'<td style="'+td+(diff?'color:#b45309':'')+'">'+pay+'</td><td style="'+td+'font-weight:900">'+(pay+hp)+'</td>'
+         +'<td style="'+td+bl+'font-weight:900;color:'+(d>0?'#047857':d<0?'#b91c1c':'#94a3b8')+'">'+(d>0?'+':'')+d+'</td></tr>';
     }
     return h+'</table>';
 };
@@ -9986,7 +9999,7 @@ window.ptPrint=function(t,name,old){
       +fld('Почасовая',o.h+' ч × '+o.r+' грн = '+Math.round(o.h*o.r)+' грн',o.h+' ч × '+o.r+' грн = '+Math.round(o.h*o.r)+' грн')
       +fld('Старый тариф (для сравнения)',window.ptOldRate()+' грн за тонну',window.ptOldRate()+' грн за тонну')
       +'</div>';
-    const h='<div style="font-family:sans-serif;color:#000;padding:10px"><div style="font-size:18px;font-weight:900;margin-bottom:6px">'+esc(name||t.name||'Таблица оплаты выработки')+'</div>'+boxes+'<div style="font-size:11px;margin-bottom:8px">Ставка растёт с каждым килограммом. С порога все тонны смены оплачиваются по ставке достигнутого объёма. «Старый тариф» = тонны × '+window.ptOldRate()+' грн. «Разница» = выработка по таблице минус старый тариф: плюс — больше, минус — меньше. «Всего» = выработка + почасовая.'+(po?' Жёлтым выделены строки, изменённые при правке.':'')+'</div>'+window.ptPreview(t,po).replace(/font-size:12px/,'font-size:14px').replace(/position:sticky;top:0/,'')+'</div>';
+    const h='<div style="font-family:sans-serif;color:#000;padding:10px"><div style="font-size:18px;font-weight:900;margin-bottom:6px">'+esc(name||t.name||'Таблица оплаты выработки')+'</div>'+boxes+'<div style="font-size:11px;margin-bottom:8px">Ставка растёт с каждым килограммом. С порога все тонны смены оплачиваются по ставке достигнутого объёма. БЫЛО = тонны × '+window.ptOldRate()+' грн (старый тариф). СТАЛО = выработка по таблице. «Всего» = выработка + почасовая оплата. РАЗНИЦА = «Всего» СТАЛО минус «Всего» БЫЛО: плюс — работник получает больше, минус — меньше.'+(po?' Жёлтым выделены строки, изменённые при правке.':'')+'</div>'+window.ptPreview(t,po,true).replace(/font-size:12px/,'font-size:14px').replace(/position:sticky;top:0/,'')+'</div>';
     gID('print-view').innerHTML=h;window.print();
 };
 window.ptOpen=function(){
