@@ -9934,7 +9934,7 @@ window.ptParams=function(t){
 };
 window.ptPreview=function(t,old){
     const p=window.ptParams(t),po=old?window.ptParams(old):null;
-    const st0=Math.min(p.minT,po?po.minT:p.minT)<3?0.5:3;
+    const st0=0.5;
     let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700"><tr style="background:#e2e8f0;position:sticky;top:0"><th style="padding:4px;text-align:left">Тонн</th><th style="padding:4px;text-align:right">грн/кг</th><th style="padding:4px;text-align:right">грн/т</th><th style="padding:4px;text-align:right">Выработка</th>'+(po?'<th style="padding:4px;text-align:right">Было</th>':'')+'</tr>';
     for(let x=st0;x<=12.001;x+=0.5){
         const r=window.progRateP(x,p),pay=Math.round(x*1000*r);
@@ -9980,7 +9980,7 @@ window.ptEdit=function(id){
     gID('mB').innerHTML='<input type="text" id="ptName" value="'+esc(t.name)+'" placeholder="Название, например: Таблица №5" style="width:100%;margin:0 0 6px;padding:6px 8px;font-size:14px"><div class="grid-2" style="gap:6px">'
      +f('Порог, тонн (0 = с 1-го кг)','ptMinT',t.minT,'4')+f('Ставка на пороге, грн/кг','ptR0',t.r0,'0.035')+f('Прирост за 100 кг, грн/кг','ptD',t.d,'0.001')
      +f('С какой тонны медленнее (пусто = нет)','ptT2',t.t2,'8')+f('Прирост за 100 кг после неё','ptD2',t.d2,'0.0003')+'</div>'
-     +'<div style="font-size:10px;font-weight:800;color:#64748b;margin:6px 0 2px">ТАК БУДЕТ СЧИТАТЬСЯ'+(id?' (жёлтым — что изменилось, «Было» — до правки)':'')+':</div><div id="ptLive" style="max-height:34vh;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px"></div>'
+     +'<div style="font-size:10px;font-weight:800;color:#64748b;margin:6px 0 2px">ТАК БУДЕТ СЧИТАТЬСЯ'+(id?' (жёлтым — что изменилось, «Было» — до правки)':'')+':</div><div id="ptLive" style="max-height:30vh;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px"></div>'
      +'<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:6px;margin-top:6px"><button class="btn-main" style="background:#047857;margin:0;padding:10px" onclick="ptSaveForm()">💾 СОХРАНИТЬ</button><button class="btn-main" style="background:#64748b;margin:0;padding:10px" onclick="ptOpen()">← НАЗАД</button></div>';
     gID('mdl').style.display='flex';window.ptLive();
 };
