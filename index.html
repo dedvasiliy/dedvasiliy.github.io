@@ -9172,6 +9172,18 @@ window.saveEditInvoice = async function() {
             }
         });
         
+        // дата накладной изменилась: переносим на неё и складские записи этой накладной (чтобы дневной отчёт был по новой дате)
+        try{
+            const oldDay=String((d.orig&&d.orig.date)||'').split('T')[0];
+            if(oldDay && oldDay!==dateVal){
+                Object.keys(data||{}).forEach(cat=>{
+                    const sec=data[cat]; if(!sec||typeof sec!=='object'||cat==='ArchInvoices')return;
+                    Object.entries(sec).forEach(([rid,rec])=>{
+                        if(rec&&typeof rec==='object'&&rec.fLink===d.id&&String(rec.date||'').split('T')[0]===oldDay) u[`/${cat}/${rid}/date`]=dIso;
+                    });
+                });
+            }
+        }catch(e){}
         await db.update(u);
         hideLoad();
         alert('Накладная успешно обновлена!');
