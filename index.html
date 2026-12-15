@@ -9885,18 +9885,18 @@ window.progParams=function(ws){
     const blank=v=>String(v==null?'':v).trim()==='';
     const key=(ws==='Vibro_Report')?'vibro':'krup';
     const tid=c.payApply&&c.payApply[key], t=tid&&c.payTables&&c.payTables[tid];
-    if(t) return {minT:n(t.minT), r0:n(t.r0), d:n(t.d), t2:n(t.t2), d2:n(t.d2)};   // применённая таблица оплаты
+    if(t) return {on:n(t.r0)>0, minT:n(t.minT), r0:n(t.r0), d:n(t.d), t2:n(t.t2), d2:n(t.d2)};   // применённая таблица оплаты
     if(key==='vibro'){ // старые настройки вибростола (таблица №4 по умолчанию)
         const mainOn=n(c.progT)>0;
-        if(blank(c.vibT) && !mainOn) return {minT:0,r0:0,d:0,t2:0,d2:0};
+        if(blank(c.vibT) && !mainOn) return {on:false,minT:0,r0:0,d:0,t2:0,d2:0};
         const g=(v,def)=>(blank(v)?def:n(v));
-        return {minT:g(c.vibT,4), r0:g(c.vibR0,0.035), d:g(c.vibD,0.001), t2:g(c.vibT2,8), d2:g(c.vibD2,0.0003)};
+        {const q={minT:g(c.vibT,4), r0:g(c.vibR0,0.035), d:g(c.vibD,0.001), t2:g(c.vibT2,8), d2:g(c.vibD2,0.0003)}; q.on=q.minT>0&&q.r0>0; return q;}
     }
-    return {minT:n(c.progT), r0:n(c.progR0), d:n(c.progD), t2:n(c.progT2), d2:n(c.progD2)};
+    const q={minT:n(c.progT), r0:n(c.progR0), d:n(c.progD), t2:n(c.progT2), d2:n(c.progD2)}; q.on=q.minT>0&&q.r0>0; return q;
 };
 window.progRateP=function(tons,p){
     const kg=(parseFloat(tons)||0)*1000;
-    if(!(p.minT>0 && p.r0>0) || kg < p.minT*1000 - 1e-6) return 0;
+    if(!p.on || kg<=0 || kg < p.minT*1000 - 1e-6) return 0;
     const k2=(p.t2>p.minT)?p.t2*1000:Infinity;
     const b1=Math.floor((Math.min(kg,k2) - p.minT*1000)/100 + 1e-9);
     const b2=kg>k2?Math.floor((kg-k2)/100 + 1e-9):0;
@@ -9920,7 +9920,7 @@ window.ptSave=async function(tables,apply){
 };
 window.ptRule=function(t){
     const n=x=>parseFloat(String(x==null?'':x).replace(',','.'))||0;
-    let r='порог '+n(t.minT)+' т · ставка '+n(t.r0)+' грн/кг · +'+n(t.d)+' за 100 кг';
+    let r=(n(t.minT)>0?'порог '+n(t.minT)+' т':'с первого кг')+' · ставка '+n(t.r0)+' грн/кг · +'+n(t.d)+' за 100 кг';
     if(n(t.t2)>0) r+=' · с '+n(t.t2)+' т: +'+n(t.d2)+' за 100 кг';
     return r;
 };
@@ -9930,9 +9930,9 @@ window.ptSummaryHtml=function(){
 };
 window.ptPreview=function(t){
     const n=x=>parseFloat(String(x==null?'':x).replace(',','.'))||0;
-    const p={minT:n(t.minT),r0:n(t.r0),d:n(t.d),t2:n(t.t2),d2:n(t.d2)};
+    const p={on:n(t.r0)>0,minT:n(t.minT),r0:n(t.r0),d:n(t.d),t2:n(t.t2),d2:n(t.d2)};
     let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700"><tr style="background:#e2e8f0"><th style="padding:4px;text-align:left">Тонн</th><th style="padding:4px;text-align:right">грн/кг</th><th style="padding:4px;text-align:right">грн/т</th><th style="padding:4px;text-align:right">Выработка</th></tr>';
-    for(let x=3;x<=12.001;x+=0.5){
+    for(let x=(p.minT<3?0.5:3);x<=12.001;x+=0.5){
         const r=window.progRateP(x,p),pay=x*1000*r;
         h+='<tr style="border-bottom:1px solid #e2e8f0'+(r>0?'':';color:#94a3b8')+'"><td style="padding:3px 4px">'+x+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?r.toFixed(4):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?(r*1000).toFixed(1):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?Math.round(pay):0)+'</td></tr>';
     }
@@ -9971,7 +9971,7 @@ window.ptEdit=function(id){
     const f=(l,i,v,ph)=>'<div><span class="inv-set-lbl">'+l+'</span><input type="number" step="any" id="'+i+'" value="'+esc(v)+'" placeholder="'+ph+'" oninput="ptLive()"></div>';
     gID('mT').innerText=id?'ИЗМЕНИТЬ ТАБЛИЦУ':'НОВАЯ ТАБЛИЦА';
     gID('mB').innerHTML='<span class="inv-set-lbl">НАЗВАНИЕ</span><input type="text" id="ptName" value="'+esc(t.name)+'" placeholder="например: Таблица №5" style="width:100%;margin:0 0 8px"><div class="grid-2">'
-     +f('Порог, тонн за смену','ptMinT',t.minT,'4')+f('Ставка на пороге, грн/кг','ptR0',t.r0,'0.035')+f('Прирост за каждые 100 кг, грн/кг','ptD',t.d,'0.001')
+     +f('Порог, тонн за смену (0 = с первого кг)','ptMinT',t.minT,'4')+f('Ставка на пороге, грн/кг','ptR0',t.r0,'0.035')+f('Прирост за каждые 100 кг, грн/кг','ptD',t.d,'0.001')
      +f('С какой тонны прирост медленнее (пусто = нет)','ptT2',t.t2,'8')+f('Прирост за 100 кг после неё, грн/кг','ptD2',t.d2,'0.0003')+'</div>'
      +'<div style="font-size:11px;font-weight:800;color:#64748b;margin:8px 0 4px">ТАК БУДЕТ СЧИТАТЬСЯ ВЫРАБОТКА:</div><div id="ptLive"></div>'
      +'<button class="btn-main" style="background:#047857;margin:8px 0 6px" onclick="ptSaveForm()">💾 СОХРАНИТЬ</button><button class="btn-main" style="background:#64748b;margin:0" onclick="ptOpen()">← НАЗАД</button>';
@@ -9997,7 +9997,7 @@ window.ptDel=async function(id){
 window.calcProdPay=function(tons,rate,ws){
     const t=parseFloat(tons)||0, r=parseFloat(rate)||0;
     const p=window.progParams(ws);
-    if(p.minT>0 && p.r0>0 && r>0) return t*1000*window.progRate(t,ws);   // с порога все тонны смены по ставке достигнутого объёма (крупорушка/ЗШМ — таблица №3, вибростол — №4)
+    if(p.on && r>0) return t*1000*window.progRate(t,ws);   // с порога все тонны смены по ставке достигнутого объёма (крупорушка/ЗШМ — таблица №3, вибростол — №4)
     return t*r;
 };
 window.calcShiftSalaryEdit = function(v, rawKg, ws) {
