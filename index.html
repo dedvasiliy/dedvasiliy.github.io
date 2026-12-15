@@ -9979,26 +9979,30 @@ window.ptStep=function(){let v=1;try{v=parseFloat(localStorage.getItem('ptStep')
 window.ptStepSet=function(v){try{localStorage.setItem('ptStep',String(v));}catch(e){}['ptSt1','ptSt05'].forEach(i=>{const b=gID(i);if(b){const on=(i==='ptSt1')===(v===1);b.style.background=on?'#0f172a':'#e2e8f0';b.style.color=on?'#fff':'#334155';}});(window._ptRefresh||function(){})();};
 window.ptHrSet=function(){const h=parseFloat(String(gID('ptHrH').value).replace(',','.'))||0,r=parseFloat(String(gID('ptHrR').value).replace(',','.'))||0;try{localStorage.setItem('ptHr',JSON.stringify({h:h,r:r}));}catch(e){}gID('ptHrT').innerText='= '+Math.round(h*r)+' грн';(window._ptRefresh||function(){})();};
 window.ptHrBox=function(){const o=window.ptHr();return '<div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#334155;margin:4px 0"><span>Почасовая:</span><input type="number" step="any" id="ptHrH" value="'+o.h+'" oninput="ptHrSet()" style="margin:0;padding:4px 6px;font-size:13px;width:52px"><span>ч ×</span><input type="number" step="any" id="ptHrR" value="'+o.r+'" oninput="ptHrSet()" style="margin:0;padding:4px 6px;font-size:13px;width:64px"><span>грн</span><span id="ptHrT" style="color:#047857">= '+Math.round(o.h*o.r)+' грн</span></div><div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#334155;margin:4px 0"><span>Старый тариф:</span><input type="number" step="any" id="ptOldR" value="'+window.ptOldRate()+'" oninput="ptOldSet()" style="margin:0;padding:4px 6px;font-size:13px;width:64px"><span>грн за тонну (сравнение)</span></div><div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#334155;margin:4px 0"><span>Шаг таблицы:</span><button id="ptSt1" class="btn-main" style="margin:0;padding:5px 12px;font-size:12px;width:auto;background:'+(window.ptStep()===1?'#0f172a;color:#fff':'#e2e8f0;color:#334155')+'" onclick="ptStepSet(1)">1 т</button><button id="ptSt05" class="btn-main" style="margin:0;padding:5px 12px;font-size:12px;width:auto;background:'+(window.ptStep()===0.5?'#0f172a;color:#fff':'#e2e8f0;color:#334155')+'" onclick="ptStepSet(0.5)">500 кг</button></div>';};
-window.ptPrint=function(t,name,old){
+window.ptBoxes=function(t,po,small){
     const o=window.ptHr();
     const n=x=>parseFloat(String(x==null?'':x).replace(',','.'))||0;
     const kc=(x,m)=>+(n(x)*m).toFixed(4);
-    let po=old||null;
-    if(po&&JSON.stringify(window.ptParams(po))===JSON.stringify(window.ptParams(t)))po=null;
-    const fld=(lbl,nv,ov)=>'<div style="border:2px solid #475569;border-radius:10px;padding:6px 10px"><div style="font-size:10px;font-weight:800;color:#475569;text-transform:uppercase">'+lbl+'</div><div style="font-size:20px;font-weight:900">'+nv+'</div>'+((po&&String(ov)!==String(nv))?'<div style="font-size:11px;color:#b45309;font-weight:800">было: '+ov+'</div>':'')+'</div>';
+    const fs=small?15:20,lf=small?9:10,pd=small?'4px 8px':'6px 10px';
+    const fld=(lbl,nv,ov)=>'<div style="border:2px solid #475569;border-radius:10px;padding:'+pd+'"><div style="font-size:'+lf+'px;font-weight:800;color:#475569;text-transform:uppercase">'+lbl+'</div><div style="font-size:'+fs+'px;font-weight:900">'+nv+'</div>'+((po&&String(ov)!==String(nv))?'<div style="font-size:11px;color:#b45309;font-weight:800">было: '+ov+'</div>':'')+'</div>';
     const mt=x=>n(x)===0?'0 (с 1-го кг)':String(n(x));
     const t2=x=>n(x)>0?String(n(x)):'нет';
     const d2=x=>n(x)>0?String(kc(x,1000)):'—';
     const ov=po||t;
-    const boxes='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px">'
+    return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:'+(small?6:8)+'px;margin:6px 0 10px">'
       +fld('Порог, тонн',mt(t.minT),mt(ov.minT))
       +fld('Ставка на пороге, копеек за 1 кг',kc(t.r0,100),kc(ov.r0,100))
       +fld('Прирост ставки за каждую тонну выработки, копеек к ставке за 1 кг',kc(t.d,1000),kc(ov.d,1000))
       +fld('С какой тонны медленнее',t2(t.t2),t2(ov.t2))
       +fld('Прирост за каждую тонну после неё, копеек к ставке за 1 кг',d2(t.d2),d2(ov.d2))
-      +fld('Почасовая',o.h+' ч × '+o.r+' грн = '+Math.round(o.h*o.r)+' грн',o.h+' ч × '+o.r+' грн = '+Math.round(o.h*o.r)+' грн')
-      +fld('Старый тариф (для сравнения)',window.ptOldRate()+' грн за тонну',window.ptOldRate()+' грн за тонну')
+      +(small?'':fld('Почасовая',o.h+' ч × '+o.r+' грн = '+Math.round(o.h*o.r)+' грн',o.h+' ч × '+o.r+' грн = '+Math.round(o.h*o.r)+' грн')+fld('Старый тариф (для сравнения)',window.ptOldRate()+' грн за тонну',window.ptOldRate()+' грн за тонну'))
       +'</div>';
+};
+window.ptPrint=function(t,name,old){
+    const o=window.ptHr();
+    let po=old||null;
+    if(po&&JSON.stringify(window.ptParams(po))===JSON.stringify(window.ptParams(t)))po=null;
+    const boxes=window.ptBoxes(t,po,false);
     const h='<div style="font-family:sans-serif;color:#000;padding:10px"><div style="font-size:18px;font-weight:900;margin-bottom:6px">'+esc(name||t.name||'Таблица оплаты выработки')+'</div>'+boxes+'<div style="font-size:11px;margin-bottom:8px">Ставка растёт с каждым килограммом. С порога все тонны смены оплачиваются по ставке достигнутого объёма. БЫЛО = тонны × '+window.ptOldRate()+' грн (старый тариф). СТАЛО = выработка по таблице. «Всего» = выработка + почасовая оплата. РАЗНИЦА = «Всего» СТАЛО минус «Всего» БЫЛО: плюс — работник получает больше, минус — меньше.'+(po?' Жёлтым выделены строки, изменённые при правке.':'')+'</div>'+window.ptPreview(t,po,true).replace(/font-size:12px/,'font-size:14px').replace(/position:sticky;top:0/,'')+'</div>';
     gID('print-view').innerHTML=h;window.print();
 };
@@ -10025,8 +10029,8 @@ window.ptApply=async function(id,key){
 window.ptView=function(id){
     const t=window.ptState().tables[id];if(!t)return;
     gID('mT').innerText=t.name;
-    gID('mB').innerHTML='<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:6px">'+esc(window.ptRule(t))+'<br>С порога все тонны смены оплачиваются по ставке достигнутого объёма.</div>'+window.ptHrBox()+'<div id="ptViewT">'+window.ptPreview(t)+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button class="btn-main" style="background:#0f172a;margin:0" onclick="ptPrint(window._ptViewT,window._ptViewT.name)">🖨 ПЕЧАТЬ</button><button class="btn-main" style="background:#64748b;margin:0" onclick="ptOpen()">← НАЗАД</button></div>';
-    window._ptViewT=t;window._ptRefresh=function(){gID('ptViewT').innerHTML=window.ptPreview(t);};
+    gID('mB').innerHTML='<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:6px">'+esc(window.ptRule(t))+'<br>С порога все тонны смены оплачиваются по ставке достигнутого объёма.</div>'+window.ptBoxes(t,null,true)+window.ptHrBox()+'<div id="ptViewT">'+window.ptPreview(t,null,true)+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button class="btn-main" style="background:#0f172a;margin:0" onclick="ptPrint(window._ptViewT,window._ptViewT.name)">🖨 ПЕЧАТЬ</button><button class="btn-main" style="background:#64748b;margin:0" onclick="ptOpen()">← НАЗАД</button></div>';
+    window._ptViewT=t;window._ptRefresh=function(){gID('ptViewT').innerHTML=window.ptPreview(t,null,true);};
 };
 window._ptEditId='';
 window.ptEdit=function(id){
@@ -10046,7 +10050,7 @@ window.ptEdit=function(id){
     gID('mdl').style.display='flex';window._ptRefresh=window.ptLive;window.ptLive();
 };
 window.ptForm=function(){const g10=i=>{const v=g(i);return v===''?'':String(+(parseFloat(v)/10).toFixed(7));};const g=i=>{const v=String(gID(i).value||'').replace(',','.').trim();return v===''?'':String(+(parseFloat(v)/100).toFixed(6));};return {name:(gID('ptName').value||'').trim(),minT:gID('ptMinT').value,r0:g('ptR0'),d:g10('ptD'),t2:gID('ptT2').value,d2:g10('ptD2')};};
-window.ptLive=function(){if(gID('ptLive'))gID('ptLive').innerHTML=window.ptPreview(window.ptForm(),window._ptOld||null);};
+window.ptLive=function(){if(gID('ptLive'))gID('ptLive').innerHTML=window.ptPreview(window.ptForm(),window._ptOld||null,true);};
 window.ptSaveForm=async function(){
     const t=window.ptForm();if(!t.name){alert('Впиши название таблицы');return;}
     const st=window.ptState();let id=window._ptEditId;
