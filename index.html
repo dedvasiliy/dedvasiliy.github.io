@@ -9921,8 +9921,8 @@ window.ptSave=async function(tables,apply){
 window.ptRule=function(t){
     const n=x=>parseFloat(String(x==null?'':x).replace(',','.'))||0;
     const K=x=>+(n(x)*100).toFixed(4);
-    let r=(n(t.minT)>0?'порог '+n(t.minT)+' т':'с первого кг')+' · ставка '+K(t.r0)+' коп/кг · +'+K(t.d)+' коп/кг за каждые 100 кг';
-    if(n(t.t2)>0) r+=' · с '+n(t.t2)+' т: +'+K(t.d2)+' коп/кг за каждые 100 кг';
+    let r=(n(t.minT)>0?'порог '+n(t.minT)+' т':'с первого кг')+' · ставка '+K(t.r0)+' коп/кг · +'+K(+t.d*10)+' коп/кг за каждую тонну';
+    if(n(t.t2)>0) r+=' · с '+n(t.t2)+' т: +'+K(+t.d2*10)+' коп/кг за каждую тонну';
     return r;
 };
 window.ptSummaryHtml=function(){
@@ -9976,19 +9976,19 @@ window.ptEdit=function(id){
     window._ptEditId=id;
     const t0=id?window.ptState().tables[id]:{name:'',minT:'4',r0:'0.035',d:'0.001',t2:'',d2:''};
     const kk=x=>(x===''||x==null)?'':String(+(parseFloat(String(x).replace(',','.'))*100).toFixed(4));
-    const t=Object.assign({},t0,{r0:kk(t0&&t0.r0),d:kk(t0&&t0.d),d2:kk(t0&&t0.d2)});
+    const t=Object.assign({},t0,{r0:kk(t0&&t0.r0),d:kk(t0&&t0.d*10),d2:kk(t0&&t0.d2*10)});
     if(!t)return;
     window._ptOld=id?JSON.parse(JSON.stringify(t0)):null;
     const f=(l,i,v,ph)=>'<div><span class="inv-set-lbl" style="font-size:9px">'+l+'</span><input type="number" step="any" id="'+i+'" value="'+esc(v)+'" placeholder="'+ph+'" oninput="ptLive()" style="margin:0;padding:6px 8px;font-size:14px"></div>';
     gID('mT').innerText=id?'ИЗМЕНИТЬ ТАБЛИЦУ':'НОВАЯ ТАБЛИЦА';
     gID('mB').innerHTML='<input type="text" id="ptName" value="'+esc(t.name)+'" placeholder="Название, например: Таблица №5" style="width:100%;margin:0 0 6px;padding:6px 8px;font-size:14px"><div class="grid-2" style="gap:6px">'
-     +f('Порог, тонн (0 = с 1-го кг)','ptMinT',t.minT,'4')+f('Ставка на пороге, КОПЕЕК за 1 кг','ptR0',t.r0,'3.5')+f('Прирост ставки за каждые 100 кг выработки, КОПЕЕК за 1 кг','ptD',t.d,'0.1')
-     +f('С какой тонны медленнее (пусто = нет)','ptT2',t.t2,'8')+f('Прирост за каждые 100 кг после неё, КОПЕЕК за 1 кг','ptD2',t.d2,'0.03')+'</div>'
+     +f('Порог, тонн (0 = с 1-го кг)','ptMinT',t.minT,'4')+f('Ставка на пороге, КОПЕЕК за 1 кг','ptR0',t.r0,'3.5')+f('Прирост ставки за каждую ТОННУ выработки, копеек к ставке за 1 кг','ptD',t.d,'1')
+     +f('С какой тонны медленнее (пусто = нет)','ptT2',t.t2,'8')+f('Прирост за каждую тонну после неё, копеек к ставке за 1 кг','ptD2',t.d2,'0.3')+'</div>'
      +'<div style="font-size:10px;font-weight:800;color:#64748b;margin:6px 0 2px">ТАК БУДЕТ СЧИТАТЬСЯ'+(id?' (жёлтым — что изменилось, «Было» — до правки)':'')+':</div><div id="ptLive" style="max-height:30vh;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px"></div>'
      +'<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:6px;margin-top:6px"><button class="btn-main" style="background:#047857;margin:0;padding:10px" onclick="ptSaveForm()">💾 СОХРАНИТЬ</button><button class="btn-main" style="background:#64748b;margin:0;padding:10px" onclick="ptOpen()">← НАЗАД</button></div>';
     gID('mdl').style.display='flex';window.ptLive();
 };
-window.ptForm=function(){const g=i=>{const v=String(gID(i).value||'').replace(',','.').trim();return v===''?'':String(+(parseFloat(v)/100).toFixed(6));};return {name:(gID('ptName').value||'').trim(),minT:gID('ptMinT').value,r0:g('ptR0'),d:g('ptD'),t2:gID('ptT2').value,d2:g('ptD2')};};
+window.ptForm=function(){const g10=i=>{const v=g(i);return v===''?'':String(+(parseFloat(v)/10).toFixed(7));};const g=i=>{const v=String(gID(i).value||'').replace(',','.').trim();return v===''?'':String(+(parseFloat(v)/100).toFixed(6));};return {name:(gID('ptName').value||'').trim(),minT:gID('ptMinT').value,r0:g('ptR0'),d:g10('ptD'),t2:gID('ptT2').value,d2:g10('ptD2')};};
 window.ptLive=function(){if(gID('ptLive'))gID('ptLive').innerHTML=window.ptPreview(window.ptForm(),window._ptOld||null);};
 window.ptSaveForm=async function(){
     const t=window.ptForm();if(!t.name){alert('Впиши название таблицы');return;}
