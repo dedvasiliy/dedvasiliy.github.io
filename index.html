@@ -9928,13 +9928,19 @@ window.ptSummaryHtml=function(){
     const st=window.ptState(),nm=id=>(id&&st.tables[id])?st.tables[id].name:'не применена (выработка по старой ставке)';
     return '<div style="font-size:12px;font-weight:800;line-height:1.5;margin:0 0 4px">🔵 Крупорушка и ЗШМ: <span style="color:#4338ca">'+esc(nm(st.apply.krup))+'</span><br>🟢 Вибростол: <span style="color:#047857">'+esc(nm(st.apply.vibro))+'</span></div>';
 };
-window.ptPreview=function(t){
+window.ptParams=function(t){
     const n=x=>parseFloat(String(x==null?'':x).replace(',','.'))||0;
-    const p={on:n(t.r0)>0,minT:n(t.minT),r0:n(t.r0),d:n(t.d),t2:n(t.t2),d2:n(t.d2)};
-    let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700"><tr style="background:#e2e8f0"><th style="padding:4px;text-align:left">Тонн</th><th style="padding:4px;text-align:right">грн/кг</th><th style="padding:4px;text-align:right">грн/т</th><th style="padding:4px;text-align:right">Выработка</th></tr>';
-    for(let x=(p.minT<3?0.5:3);x<=12.001;x+=0.5){
-        const r=window.progRateP(x,p),pay=x*1000*r;
-        h+='<tr style="border-bottom:1px solid #e2e8f0'+(r>0?'':';color:#94a3b8')+'"><td style="padding:3px 4px">'+x+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?r.toFixed(4):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?(r*1000).toFixed(1):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?Math.round(pay):0)+'</td></tr>';
+    return {on:n(t.r0)>0,minT:n(t.minT),r0:n(t.r0),d:n(t.d),t2:n(t.t2),d2:n(t.d2)};
+};
+window.ptPreview=function(t,old){
+    const p=window.ptParams(t),po=old?window.ptParams(old):null;
+    const st0=Math.min(p.minT,po?po.minT:p.minT)<3?0.5:3;
+    let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700"><tr style="background:#e2e8f0;position:sticky;top:0"><th style="padding:4px;text-align:left">Тонн</th><th style="padding:4px;text-align:right">грн/кг</th><th style="padding:4px;text-align:right">грн/т</th><th style="padding:4px;text-align:right">Выработка</th>'+(po?'<th style="padding:4px;text-align:right">Было</th>':'')+'</tr>';
+    for(let x=st0;x<=12.001;x+=0.5){
+        const r=window.progRateP(x,p),pay=Math.round(x*1000*r);
+        const ro=po?window.progRateP(x,po):0,payO=Math.round(x*1000*ro);
+        const diff=po&&pay!==payO;
+        h+='<tr style="border-bottom:1px solid #e2e8f0'+(r>0?'':';color:#94a3b8')+(diff?';background:#fef9c3':'')+'"><td style="padding:3px 4px">'+x+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?r.toFixed(4):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?(r*1000).toFixed(1):'—')+'</td><td style="padding:3px 4px;text-align:right'+(diff?';color:#b45309':'')+'">'+pay+'</td>'+(po?'<td style="padding:3px 4px;text-align:right;color:#64748b">'+payO+'</td>':'')+'</tr>';
     }
     return h+'</table>';
 };
@@ -9968,17 +9974,18 @@ window.ptEdit=function(id){
     window._ptEditId=id;
     const t=id?window.ptState().tables[id]:{name:'',minT:'4',r0:'0.035',d:'0.001',t2:'',d2:''};
     if(!t)return;
-    const f=(l,i,v,ph)=>'<div><span class="inv-set-lbl">'+l+'</span><input type="number" step="any" id="'+i+'" value="'+esc(v)+'" placeholder="'+ph+'" oninput="ptLive()"></div>';
+    window._ptOld=id?JSON.parse(JSON.stringify(t)):null;
+    const f=(l,i,v,ph)=>'<div><span class="inv-set-lbl" style="font-size:9px">'+l+'</span><input type="number" step="any" id="'+i+'" value="'+esc(v)+'" placeholder="'+ph+'" oninput="ptLive()" style="margin:0;padding:6px 8px;font-size:14px"></div>';
     gID('mT').innerText=id?'ИЗМЕНИТЬ ТАБЛИЦУ':'НОВАЯ ТАБЛИЦА';
-    gID('mB').innerHTML='<span class="inv-set-lbl">НАЗВАНИЕ</span><input type="text" id="ptName" value="'+esc(t.name)+'" placeholder="например: Таблица №5" style="width:100%;margin:0 0 8px"><div class="grid-2">'
-     +f('Порог, тонн за смену (0 = с первого кг)','ptMinT',t.minT,'4')+f('Ставка на пороге, грн/кг','ptR0',t.r0,'0.035')+f('Прирост за каждые 100 кг, грн/кг','ptD',t.d,'0.001')
-     +f('С какой тонны прирост медленнее (пусто = нет)','ptT2',t.t2,'8')+f('Прирост за 100 кг после неё, грн/кг','ptD2',t.d2,'0.0003')+'</div>'
-     +'<div style="font-size:11px;font-weight:800;color:#64748b;margin:8px 0 4px">ТАК БУДЕТ СЧИТАТЬСЯ ВЫРАБОТКА:</div><div id="ptLive"></div>'
-     +'<button class="btn-main" style="background:#047857;margin:8px 0 6px" onclick="ptSaveForm()">💾 СОХРАНИТЬ</button><button class="btn-main" style="background:#64748b;margin:0" onclick="ptOpen()">← НАЗАД</button>';
+    gID('mB').innerHTML='<input type="text" id="ptName" value="'+esc(t.name)+'" placeholder="Название, например: Таблица №5" style="width:100%;margin:0 0 6px;padding:6px 8px;font-size:14px"><div class="grid-2" style="gap:6px">'
+     +f('Порог, тонн (0 = с 1-го кг)','ptMinT',t.minT,'4')+f('Ставка на пороге, грн/кг','ptR0',t.r0,'0.035')+f('Прирост за 100 кг, грн/кг','ptD',t.d,'0.001')
+     +f('С какой тонны медленнее (пусто = нет)','ptT2',t.t2,'8')+f('Прирост за 100 кг после неё','ptD2',t.d2,'0.0003')+'</div>'
+     +'<div style="font-size:10px;font-weight:800;color:#64748b;margin:6px 0 2px">ТАК БУДЕТ СЧИТАТЬСЯ'+(id?' (жёлтым — что изменилось, «Было» — до правки)':'')+':</div><div id="ptLive" style="max-height:34vh;overflow-y:auto;border:1px solid #e2e8f0;border-radius:6px"></div>'
+     +'<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:6px;margin-top:6px"><button class="btn-main" style="background:#047857;margin:0;padding:10px" onclick="ptSaveForm()">💾 СОХРАНИТЬ</button><button class="btn-main" style="background:#64748b;margin:0;padding:10px" onclick="ptOpen()">← НАЗАД</button></div>';
     gID('mdl').style.display='flex';window.ptLive();
 };
 window.ptForm=function(){return {name:(gID('ptName').value||'').trim(),minT:gID('ptMinT').value,r0:gID('ptR0').value,d:gID('ptD').value,t2:gID('ptT2').value,d2:gID('ptD2').value};};
-window.ptLive=function(){if(gID('ptLive'))gID('ptLive').innerHTML=window.ptPreview(window.ptForm());};
+window.ptLive=function(){if(gID('ptLive'))gID('ptLive').innerHTML=window.ptPreview(window.ptForm(),window._ptOld||null);};
 window.ptSaveForm=async function(){
     const t=window.ptForm();if(!t.name){alert('Впиши название таблицы');return;}
     const st=window.ptState();let id=window._ptEditId;
