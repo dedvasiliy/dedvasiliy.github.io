@@ -4042,7 +4042,7 @@ else if(t==='regIn'){
           else if(t==='invCheck'){h.innerText='ФИКСАЦИЯ ПЕРЕУЧЕТА';m.innerHTML=`<div>ДАТА <input type="date" id="invCheckDate" value="${d}"></div><button class="btn-main" onclick="runInvCheck()" style="background:#dc2626">ЗАФИКСИРОВАТЬ</button>`}
      else if(t==='costSet'){
       h.innerText='СЕБЕСТОИМОСТЬ (ТАРИФЫ)';
-            m.innerHTML=`<div class="inv-set-card"><div class="z-head" style="margin-top:0">ОБЩИЕ ЗАТРАТЫ</div><div class="grid-2"><div><span class="inv-set-lbl">Усушка/Пыль (%)</span><input type="number" id="csLoss" value="${esc(costSet.lossPercent)}"></div><div><span class="inv-set-lbl">Электричество (грн/кВт)</span><input type="number" id="csPowerP" value="${esc(costSet.powerPrice)}"></div><div><span class="inv-set-lbl">Зарплата цех (смена)</span><input type="number" id="csSal" value="${esc(costSet.salaryShift)}"></div><div><span class="inv-set-lbl">ЗП Фасовка (за пачку)</span><input type="number" id="csSalFas" value="${esc(costSet.salaryFas||'')}"></div></div><div class="z-head" style="margin-top:10px">🔵 КРУПОРУШКА И ЗШМ — ОПЛАТА ВЫРАБОТКИ (ТАБЛИЦА №3)</div><div style="font-size:11px;font-weight:700;color:#64748b;margin:-2px 0 6px">Выработка за смену: с порога все тонны смены оплачиваются по ставке достигнутого объёма</div><div class="grid-2"><div><span class="inv-set-lbl">Порог, тонн за смену (0 = выкл.)</span><input type="number" step="any" id="csProgT" value="${esc(costSet.progT||'')}" placeholder="4"></div><div><span class="inv-set-lbl">Ставка на пороге, грн/кг</span><input type="number" step="any" id="csProgR" value="${esc(costSet.progR0||'')}" placeholder="0.035"></div><div><span class="inv-set-lbl">Прирост ставки за каждые 100 кг, грн/кг</span><input type="number" step="any" id="csProgD" value="${esc(costSet.progD||'')}" placeholder="0.001"></div><div><span class="inv-set-lbl">С какой тонны прирост медленнее (пусто = нет)</span><input type="number" step="any" id="csProgT2" value="${esc(costSet.progT2||'')}" placeholder="—"></div><div><span class="inv-set-lbl">Прирост за 100 кг после неё, грн/кг</span><input type="number" step="any" id="csProgD2" value="${esc(costSet.progD2||'')}" placeholder="—"></div></div><div class="z-head" style="margin-top:10px">🟢 ВИБРОСТОЛ — ОПЛАТА ВЫРАБОТКИ (ТАБЛИЦА №4)</div><div style="font-size:11px;font-weight:700;color:#64748b;margin:-2px 0 6px">Пусто = цифры таблицы №4: 4 т, 0.035, 0.001, с 8 т прирост 0.0003</div><div class="grid-2"><div><span class="inv-set-lbl">Порог, тонн за смену (0 = выкл.)</span><input type="number" step="any" id="csVibT" value="${esc(costSet.vibT||'')}" placeholder="4"></div><div><span class="inv-set-lbl">Ставка на пороге, грн/кг</span><input type="number" step="any" id="csVibR" value="${esc(costSet.vibR0||'')}" placeholder="0.035"></div><div><span class="inv-set-lbl">Прирост ставки за каждые 100 кг, грн/кг</span><input type="number" step="any" id="csVibD" value="${esc(costSet.vibD||'')}" placeholder="0.001"></div><div><span class="inv-set-lbl">С какой тонны прирост медленнее (пусто = нет)</span><input type="number" step="any" id="csVibT2" value="${esc(costSet.vibT2||'')}" placeholder="8"></div><div><span class="inv-set-lbl">Прирост за 100 кг после неё, грн/кг</span><input type="number" step="any" id="csVibD2" value="${esc(costSet.vibD2||'')}" placeholder="0.0003"></div></div><div class="z-head" style="margin-top:10px">ЦЕНЫ ОТХОДОВ (грн/кг)</div><div><span class="inv-set-lbl">Формат: часть_слова=цена (через запятую)</span><input type="text" id="csWaste" value="${esc(costSet.wastePrices)}" placeholder="мучк=3, отруб=4"></div><div class="z-head" style="margin-top:10px">РАСХОД ЭЛЕКТРОЭНЕРГИИ (кВт/ч)</div><div class="grid-2"><div><span class="inv-set-lbl">Крупорушка</span><input type="number" id="csPKrup" value="${esc(costSet.powerKrup)}"></div><div><span class="inv-set-lbl">ЗШМ</span><input type="number" id="csPZshm" value="${esc(costSet.powerZshm)}"></div><div><span class="inv-set-lbl">Вибростол</span><input type="number" id="csPVibro" value="${esc(costSet.powerVibro)}"></div><div><span class="inv-set-lbl">Фасовка (на 1000шт)</span><input type="number" id="csPFas" value="${esc(costSet.powerFas)}"></div></div><div class="z-head" style="margin-top:10px">РАСХОД СТРЕЙЧ ПЛЕНКИ (ПРОИЗВОДСТВО)</div><div><span class="inv-set-lbl">Выход продукции на 1 рулон (шт/кг)</span><input type="number" id="csStretch" value="${esc(costSet.stretchNorm||'')}"></div></div><button class="btn-main" onclick="saveCostSet()">СОХРАНИТЬ</button>`;
+            m.innerHTML=`<div class="inv-set-card"><div class="z-head" style="margin-top:0">ОБЩИЕ ЗАТРАТЫ</div><div class="grid-2"><div><span class="inv-set-lbl">Усушка/Пыль (%)</span><input type="number" id="csLoss" value="${esc(costSet.lossPercent)}"></div><div><span class="inv-set-lbl">Электричество (грн/кВт)</span><input type="number" id="csPowerP" value="${esc(costSet.powerPrice)}"></div><div><span class="inv-set-lbl">Зарплата цех (смена)</span><input type="number" id="csSal" value="${esc(costSet.salaryShift)}"></div><div><span class="inv-set-lbl">ЗП Фасовка (за пачку)</span><input type="number" id="csSalFas" value="${esc(costSet.salaryFas||'')}"></div></div><div class="z-head" style="margin-top:10px">ОПЛАТА ВЫРАБОТКИ (ПО ТОННАМ СМЕНЫ)</div>${window.ptSummaryHtml()}<button class="btn-main" style="background:#4338ca;margin:6px 0 4px" onclick="ptOpen()">📋 ТАБЛИЦЫ ОПЛАТЫ ВЫРАБОТКИ</button><div class="z-head" style="margin-top:10px">ЦЕНЫ ОТХОДОВ (грн/кг)</div><div><span class="inv-set-lbl">Формат: часть_слова=цена (через запятую)</span><input type="text" id="csWaste" value="${esc(costSet.wastePrices)}" placeholder="мучк=3, отруб=4"></div><div class="z-head" style="margin-top:10px">РАСХОД ЭЛЕКТРОЭНЕРГИИ (кВт/ч)</div><div class="grid-2"><div><span class="inv-set-lbl">Крупорушка</span><input type="number" id="csPKrup" value="${esc(costSet.powerKrup)}"></div><div><span class="inv-set-lbl">ЗШМ</span><input type="number" id="csPZshm" value="${esc(costSet.powerZshm)}"></div><div><span class="inv-set-lbl">Вибростол</span><input type="number" id="csPVibro" value="${esc(costSet.powerVibro)}"></div><div><span class="inv-set-lbl">Фасовка (на 1000шт)</span><input type="number" id="csPFas" value="${esc(costSet.powerFas)}"></div></div><div class="z-head" style="margin-top:10px">РАСХОД СТРЕЙЧ ПЛЕНКИ (ПРОИЗВОДСТВО)</div><div><span class="inv-set-lbl">Выход продукции на 1 рулон (шт/кг)</span><input type="number" id="csStretch" value="${esc(costSet.stretchNorm||'')}"></div></div><button class="btn-main" onclick="saveCostSet()">СОХРАНИТЬ</button>`;
 }
 
      else if(t==='autoSet'){
@@ -4143,16 +4143,9 @@ window.execInventory=async function(){const cat=gID('invCat').value,d=gID('invDa
             powerVibro: gID('csPVibro').value,
             powerFas: gID('csPFas').value,
             stretchNorm: gID('csStretch').value,
-            progT: gID('csProgT').value,
-            progR0: gID('csProgR').value,
-            progD: gID('csProgD').value,
-            progT2: gID('csProgT2').value,
-            progD2: gID('csProgD2').value,
-            vibT: gID('csVibT').value,
-            vibR0: gID('csVibR').value,
-            vibD: gID('csVibD').value,
-            vibT2: gID('csVibT2').value,
-            vibD2: gID('csVibD2').value
+            progT: costSet.progT||'', progR0: costSet.progR0||'', progD: costSet.progD||'', progT2: costSet.progT2||'', progD2: costSet.progD2||'',
+            vibT: costSet.vibT||'', vibR0: costSet.vibR0||'', vibD: costSet.vibD||'', vibT2: costSet.vibT2||'', vibD2: costSet.vibD2||'',
+            payTables: costSet.payTables||null, payApply: costSet.payApply||null
         };
         try { await db.child('CostSettings').set(u); costSet = u; closeModal(); alert('Тарифы сохранены!'); } catch(e) { alert(e); }
     };
@@ -9890,23 +9883,117 @@ window.progParams=function(ws){
     const n=x=>parseFloat(String(x==null?'':x).replace(',','.'))||0;
     const c=(typeof costSet!=='undefined')?costSet:{};
     const blank=v=>String(v==null?'':v).trim()==='';
-    if(ws==='Vibro_Report'){ // вибростол — свои настройки (таблица №4)
+    const key=(ws==='Vibro_Report')?'vibro':'krup';
+    const tid=c.payApply&&c.payApply[key], t=tid&&c.payTables&&c.payTables[tid];
+    if(t) return {minT:n(t.minT), r0:n(t.r0), d:n(t.d), t2:n(t.t2), d2:n(t.d2)};   // применённая таблица оплаты
+    if(key==='vibro'){ // старые настройки вибростола (таблица №4 по умолчанию)
         const mainOn=n(c.progT)>0;
         if(blank(c.vibT) && !mainOn) return {minT:0,r0:0,d:0,t2:0,d2:0};
         const g=(v,def)=>(blank(v)?def:n(v));
         return {minT:g(c.vibT,4), r0:g(c.vibR0,0.035), d:g(c.vibD,0.001), t2:g(c.vibT2,8), d2:g(c.vibD2,0.0003)};
     }
-    // крупорушка и ЗШМ — таблица №3 (прирост после t2 тонн задаётся при желании)
     return {minT:n(c.progT), r0:n(c.progR0), d:n(c.progD), t2:n(c.progT2), d2:n(c.progD2)};
 };
-window.progRate=function(tons,ws){ // ставка грн/кг по достигнутому объёму смены; 0 = выработка не начислена
-    const p=window.progParams(ws); const kg=(parseFloat(tons)||0)*1000;
+window.progRateP=function(tons,p){
+    const kg=(parseFloat(tons)||0)*1000;
     if(!(p.minT>0 && p.r0>0) || kg < p.minT*1000 - 1e-6) return 0;
     const k2=(p.t2>p.minT)?p.t2*1000:Infinity;
     const b1=Math.floor((Math.min(kg,k2) - p.minT*1000)/100 + 1e-9);
     const b2=kg>k2?Math.floor((kg-k2)/100 + 1e-9):0;
     return p.r0 + p.d*b1 + p.d2*b2;
 };
+window.progRate=function(tons,ws){ return window.progRateP(tons,window.progParams(ws)); };
+/* ===== ТАБЛИЦЫ ОПЛАТЫ ВЫРАБОТКИ: сохранённые варианты, просмотр, правка, «применить» ===== */
+window.ptState=function(){
+    const c=costSet||{}; const n=x=>String(x==null?'':x);
+    if(c.payTables && Object.keys(c.payTables).length) return {tables:JSON.parse(JSON.stringify(c.payTables)),apply:Object.assign({},c.payApply||{})};
+    const on=parseFloat(c.progT)>0;
+    const tables={
+      t3:{name:'Таблица №3',minT:n(c.progT||'4'),r0:n(c.progR0||'0.035'),d:n(c.progD||'0.001'),t2:n(c.progT2||''),d2:n(c.progD2||'')},
+      t4:{name:'Таблица №4 (вибростол)',minT:n(c.vibT||'4'),r0:n(c.vibR0||'0.035'),d:n(c.vibD||'0.001'),t2:n(c.vibT2||'8'),d2:n(c.vibD2||'0.0003')}
+    };
+    return {tables,apply:on?{krup:'t3',vibro:'t4'}:{}};
+};
+window.ptSave=async function(tables,apply){
+    await db.child('CostSettings').update({payTables:tables,payApply:apply||{}});
+    costSet=Object.assign({},costSet,{payTables:tables,payApply:apply||{}});
+};
+window.ptRule=function(t){
+    const n=x=>parseFloat(String(x==null?'':x).replace(',','.'))||0;
+    let r='порог '+n(t.minT)+' т · ставка '+n(t.r0)+' грн/кг · +'+n(t.d)+' за 100 кг';
+    if(n(t.t2)>0) r+=' · с '+n(t.t2)+' т: +'+n(t.d2)+' за 100 кг';
+    return r;
+};
+window.ptSummaryHtml=function(){
+    const st=window.ptState(),nm=id=>(id&&st.tables[id])?st.tables[id].name:'не применена (выработка по старой ставке)';
+    return '<div style="font-size:12px;font-weight:800;line-height:1.5;margin:0 0 4px">🔵 Крупорушка и ЗШМ: <span style="color:#4338ca">'+esc(nm(st.apply.krup))+'</span><br>🟢 Вибростол: <span style="color:#047857">'+esc(nm(st.apply.vibro))+'</span></div>';
+};
+window.ptPreview=function(t){
+    const n=x=>parseFloat(String(x==null?'':x).replace(',','.'))||0;
+    const p={minT:n(t.minT),r0:n(t.r0),d:n(t.d),t2:n(t.t2),d2:n(t.d2)};
+    let h='<table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700"><tr style="background:#e2e8f0"><th style="padding:4px;text-align:left">Тонн</th><th style="padding:4px;text-align:right">грн/кг</th><th style="padding:4px;text-align:right">грн/т</th><th style="padding:4px;text-align:right">Выработка</th></tr>';
+    for(let x=3;x<=12.001;x+=0.5){
+        const r=window.progRateP(x,p),pay=x*1000*r;
+        h+='<tr style="border-bottom:1px solid #e2e8f0'+(r>0?'':';color:#94a3b8')+'"><td style="padding:3px 4px">'+x+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?r.toFixed(4):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?(r*1000).toFixed(1):'—')+'</td><td style="padding:3px 4px;text-align:right">'+(r>0?Math.round(pay):0)+'</td></tr>';
+    }
+    return h+'</table>';
+};
+window.ptOpen=function(){
+    const st=window.ptState();
+    let h='<div class="card" style="padding:8px;margin:0 0 8px;background:#f8fafc">'+window.ptSummaryHtml()+'</div>';
+    Object.entries(st.tables).forEach(([id,t])=>{
+        const k=st.apply.krup===id,v=st.apply.vibro===id;
+        h+='<div class="card" style="padding:8px;margin:0 0 8px;'+((k||v)?'border:2px solid #4338ca':'')+'"><div style="font-weight:900;font-size:14px">'+esc(t.name)+(k?' <span style="color:#4338ca;font-size:11px">✔ крупорушка/ЗШМ</span>':'')+(v?' <span style="color:#047857;font-size:11px">✔ вибростол</span>':'')+'</div>'
+        +'<div style="font-size:11px;font-weight:700;color:#64748b;margin:2px 0 6px">'+esc(window.ptRule(t))+'</div>'
+        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'
+        +'<button class="btn-main" style="margin:0;padding:8px 2px;font-size:11px;background:'+(k?'#94a3b8':'#4338ca')+'" onclick="ptApply(\''+id+'\',\'krup\')">'+(k?'✔ ПРИМЕНЕНА':'🔵 ПРИМЕНИТЬ: КРУПОРУШКА + ЗШМ')+'</button>'
+        +'<button class="btn-main" style="margin:0;padding:8px 2px;font-size:11px;background:'+(v?'#94a3b8':'#047857')+'" onclick="ptApply(\''+id+'\',\'vibro\')">'+(v?'✔ ПРИМЕНЕНА':'🟢 ПРИМЕНИТЬ: ВИБРОСТОЛ')+'</button>'
+        +'<button class="btn-main" style="margin:0;padding:8px 2px;font-size:12px;background:#0f172a" onclick="ptView(\''+id+'\')">👁 ТАБЛИЦА</button>'
+        +'<div style="display:grid;grid-template-columns:1fr 44px;gap:6px"><button class="btn-main" style="margin:0;padding:8px 2px;font-size:12px;background:#e0f2fe;color:#0369a1" onclick="ptEdit(\''+id+'\')">✏️ ИЗМЕНИТЬ</button><button class="btn-main" style="margin:0;padding:8px 0;font-size:14px;background:#fee2e2;color:#b91c1c" onclick="ptDel(\''+id+'\')">🗑</button></div></div></div>';
+    });
+    h+='<button class="btn-main" style="background:#047857;margin:0 0 6px" onclick="ptEdit(\'\')">➕ НОВАЯ ТАБЛИЦА</button><button class="btn-main" style="background:#64748b;margin:0" onclick="openModal(\'costSet\')">← К ТАРИФАМ</button>';
+    gID('mT').innerText='ТАБЛИЦЫ ОПЛАТЫ ВЫРАБОТКИ';gID('mB').innerHTML=h;gID('mdl').style.display='flex';
+};
+window.ptApply=async function(id,key){
+    const st=window.ptState();st.apply[key]=id;
+    try{await window.ptSave(st.tables,st.apply);window.ptOpen();}catch(e){alert(e&&e.message||e);}
+};
+window.ptView=function(id){
+    const t=window.ptState().tables[id];if(!t)return;
+    gID('mT').innerText=t.name;
+    gID('mB').innerHTML='<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:6px">'+esc(window.ptRule(t))+'<br>С порога все тонны смены оплачиваются по ставке достигнутого объёма.</div>'+window.ptPreview(t)+'<button class="btn-main" style="background:#64748b;margin:8px 0 0" onclick="ptOpen()">← НАЗАД</button>';
+};
+window._ptEditId='';
+window.ptEdit=function(id){
+    window._ptEditId=id;
+    const t=id?window.ptState().tables[id]:{name:'',minT:'4',r0:'0.035',d:'0.001',t2:'',d2:''};
+    if(!t)return;
+    const f=(l,i,v,ph)=>'<div><span class="inv-set-lbl">'+l+'</span><input type="number" step="any" id="'+i+'" value="'+esc(v)+'" placeholder="'+ph+'" oninput="ptLive()"></div>';
+    gID('mT').innerText=id?'ИЗМЕНИТЬ ТАБЛИЦУ':'НОВАЯ ТАБЛИЦА';
+    gID('mB').innerHTML='<span class="inv-set-lbl">НАЗВАНИЕ</span><input type="text" id="ptName" value="'+esc(t.name)+'" placeholder="например: Таблица №5" style="width:100%;margin:0 0 8px"><div class="grid-2">'
+     +f('Порог, тонн за смену','ptMinT',t.minT,'4')+f('Ставка на пороге, грн/кг','ptR0',t.r0,'0.035')+f('Прирост за каждые 100 кг, грн/кг','ptD',t.d,'0.001')
+     +f('С какой тонны прирост медленнее (пусто = нет)','ptT2',t.t2,'8')+f('Прирост за 100 кг после неё, грн/кг','ptD2',t.d2,'0.0003')+'</div>'
+     +'<div style="font-size:11px;font-weight:800;color:#64748b;margin:8px 0 4px">ТАК БУДЕТ СЧИТАТЬСЯ ВЫРАБОТКА:</div><div id="ptLive"></div>'
+     +'<button class="btn-main" style="background:#047857;margin:8px 0 6px" onclick="ptSaveForm()">💾 СОХРАНИТЬ</button><button class="btn-main" style="background:#64748b;margin:0" onclick="ptOpen()">← НАЗАД</button>';
+    gID('mdl').style.display='flex';window.ptLive();
+};
+window.ptForm=function(){return {name:(gID('ptName').value||'').trim(),minT:gID('ptMinT').value,r0:gID('ptR0').value,d:gID('ptD').value,t2:gID('ptT2').value,d2:gID('ptD2').value};};
+window.ptLive=function(){if(gID('ptLive'))gID('ptLive').innerHTML=window.ptPreview(window.ptForm());};
+window.ptSaveForm=async function(){
+    const t=window.ptForm();if(!t.name){alert('Впиши название таблицы');return;}
+    const st=window.ptState();let id=window._ptEditId;
+    if(!id)id='t'+Date.now().toString(36);
+    st.tables[id]=t;
+    try{await window.ptSave(st.tables,st.apply);window.ptOpen();}catch(e){alert(e&&e.message||e);}
+};
+window.ptDel=async function(id){
+    const st=window.ptState();
+    if(st.apply.krup===id||st.apply.vibro===id){alert('Эта таблица сейчас применена. Сначала примени другую.');return;}
+    if(!confirm('Удалить таблицу «'+st.tables[id].name+'»?'))return;
+    delete st.tables[id];
+    try{await window.ptSave(st.tables,st.apply);window.ptOpen();}catch(e){alert(e&&e.message||e);}
+};
+
 window.calcProdPay=function(tons,rate,ws){
     const t=parseFloat(tons)||0, r=parseFloat(rate)||0;
     const p=window.progParams(ws);
