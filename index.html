@@ -6277,7 +6277,9 @@ window.cmpBuild=function(doPrint){
     const oldP=Math.round(tons*oR*100)/100;
     const newP=Math.round(Object.entries(kb).reduce((a,[ws,w])=>a+window.calcProdPay(w/1000,oR,ws),0)*100)/100;
     any=true;
-    const W=byW[r.name]=byW[r.name]||{days:0,tons:0,hp:0,o:0,n:0,fact:0};
+    const W=byW[r.name]=byW[r.name]||{days:0,tons:0,hp:0,o:0,n:0,fact:0,rows:[]};
+    const MN={Krup_Report:'Крупорушка',ZSHM_Report:'ЗШМ',Vibro_Report:'Вибростол'};
+    W.rows.push({d:d,ms:Object.entries(kb).filter(e=>e[1]>0).map(e=>[MN[e[0]]||e[0],e[1]/1000]),tons:tons,hp:hp,o:hp+oldP,n:hp+newP});
     W.days++;W.tons+=tons;W.hp+=hp;W.o+=hp+oldP;W.n+=hp+newP;W.fact+=parseFloat(r.rate)||0;
     const D=byD[d]=byD[d]||{tons:0,o:0,n:0};D.tons+=tons;D.o+=hp+oldP;D.n+=hp+newP;
   });
@@ -6294,13 +6296,19 @@ window.cmpBuild=function(doPrint){
   let rowsD='';
   Object.keys(byD).sort().forEach(d=>{const D=byD[d];rowsD+='<tr style="border-bottom:1px solid #e2e8f0"><td style="padding:4px">'+d.split('-').reverse().join('.')+'</td><td style="padding:4px;text-align:right">'+D.tons.toFixed(2)+'</td><td style="padding:4px;text-align:right;color:#64748b">'+m(D.o)+'</td><td style="padding:4px;text-align:right;font-weight:900">'+m(D.n)+'</td>'+df(D.n-D.o)+'</tr>';});
   const hd='<tr style="background:#e2e8f0"><th style="padding:4px;text-align:left">';
+  let pers='';
+  Object.keys(byW).sort().forEach(k=>{const W=byW[k];
+    let rr='';W.rows.sort((a,b)=>a.d<b.d?-1:1).forEach(x=>{rr+='<tr style="border-bottom:1px solid #e2e8f0;vertical-align:top"><td style="padding:4px;white-space:nowrap">'+x.d.split('-').reverse().join('.')+'</td><td style="padding:4px">'+x.ms.map(y=>'<b>'+esc(y[0])+'</b> '+y[1].toFixed(2)+' т').join('<br>')+'</td><td style="padding:4px;text-align:right">'+m(x.hp)+'</td><td style="padding:4px;text-align:right;color:#64748b">'+m(x.o)+'</td><td style="padding:4px;text-align:right;font-weight:900">'+m(x.n)+'</td>'+df(x.n-x.o)+'</tr>';});
+    rr+='<tr style="background:#f1f5f9;font-weight:900"><td style="padding:4px" colspan="2">Итого: '+W.days+' дн., '+W.tons.toFixed(2)+' т</td><td style="padding:4px;text-align:right">'+m(W.hp)+'</td><td style="padding:4px;text-align:right">'+m(W.o)+'</td><td style="padding:4px;text-align:right">'+m(W.n)+'</td>'+df(W.n-W.o)+'</tr>';
+    pers+='<div style="margin-top:10px;break-inside:avoid;page-break-inside:avoid"><div style="background:#7c3aed;color:#fff;font-weight:900;font-size:13px;padding:4px 8px;border-radius:6px 6px 0 0">'+esc(k)+'</div><table style="width:100%;border-collapse:collapse;font-size:11px;font-weight:700">'+hd+'Дата</th><th style="padding:4px;text-align:left">Машина</th><th style="padding:4px;text-align:right">Часы</th><th style="padding:4px;text-align:right">Старый</th><th style="padding:4px;text-align:right">Новый</th><th style="padding:4px;text-align:right">Разница</th></tr>'+rr+'</table></div>';});
   const pct=tot.o>0?((tot.n-tot.o)/tot.o*100):0;
   const html='<div style="font-family:sans-serif;color:#000"><div style="text-align:center;font-weight:900;font-size:15px">СРАВНЕНИЕ ТАРИФОВ ВЫРАБОТКИ</div>'
    +'<div style="text-align:center;font-size:11px;margin:2px 0 6px">'+f.split('-').reverse().join('.')+' — '+t.split('-').reverse().join('.')+'</div>'
    +'<div style="font-size:11px;margin-bottom:6px"><b>СТАРЫЙ:</b> часы + '+oR+' грн за тонну.<br><b>НОВЫЙ:</b> часы + таблица (крупорушка и ЗШМ — '+esc(nm('krup'))+'; вибростол — '+esc(nm('vibro'))+').<br>Считаются только смены с выработкой. Часы = часы смены (без обеда) × почасовая ставка работника. Премии, погрузка и фасовка в сравнение не входят.</div>'
    +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px"><div style="border:2px solid #94a3b8;border-radius:10px;padding:5px 8px"><div style="font-size:9px;font-weight:800;color:#475569">СТАРЫЙ ТАРИФ</div><div style="font-size:16px;font-weight:900">'+m(tot.o)+'</div></div><div style="border:2px solid #3b82f6;border-radius:10px;padding:5px 8px"><div style="font-size:9px;font-weight:800;color:#1d4ed8">НОВЫЙ (ТАБЛИЦА)</div><div style="font-size:16px;font-weight:900">'+m(tot.n)+'</div></div><div style="border:2px solid '+(tot.n>=tot.o?'#10b981':'#ef4444')+';border-radius:10px;padding:5px 8px"><div style="font-size:9px;font-weight:800;color:#475569">РАЗНИЦА</div><div style="font-size:16px;font-weight:900;color:'+(tot.n>=tot.o?'#047857':'#b91c1c')+'">'+(tot.n>=tot.o?'+':'')+m(tot.n-tot.o)+'<span style="font-size:10px"> ('+(pct>=0?'+':'')+pct.toFixed(1)+'%)</span></div></div></div>'
    +'<div style="font-weight:900;font-size:12px;margin:6px 0 3px">ПО РАБОТНИКАМ (часы + выработка, грн)</div><table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700">'+hd+'Работник</th><th style="padding:4px">Дн.</th><th style="padding:4px;text-align:right">Тонн</th><th style="padding:4px;text-align:right">Старый</th><th style="padding:4px;text-align:right">Новый</th><th style="padding:4px;text-align:right">Разница</th></tr>'+rowsW+'</table>'
-   +'<div style="font-weight:900;font-size:12px;margin:10px 0 3px">ПО ДНЯМ (все работники вместе)</div><table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700">'+hd+'Дата</th><th style="padding:4px;text-align:right">Тонн</th><th style="padding:4px;text-align:right">Старый</th><th style="padding:4px;text-align:right">Новый</th><th style="padding:4px;text-align:right">Разница</th></tr>'+rowsD+'</table></div>';
+   +'<div style="font-weight:900;font-size:12px;margin:10px 0 3px">ПО ДНЯМ (все работники вместе)</div><table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700">'+hd+'Дата</th><th style="padding:4px;text-align:right">Тонн</th><th style="padding:4px;text-align:right">Старый</th><th style="padding:4px;text-align:right">Новый</th><th style="padding:4px;text-align:right">Разница</th></tr>'+rowsD+'</table>'
+   +'<div style="font-weight:900;font-size:12px;margin:14px 0 0">ПО КАЖДОМУ ЧЕЛОВЕКУ: ДНИ И МАШИНЫ</div><div style="font-size:10px;color:#475569">Часы — оплата часов за смену. Старый = часы + тонны × '+oR+' грн. Новый = часы + выработка по таблице машины.</div>'+pers+'</div>';
   window.tempCmp=html;
   out.innerHTML=html+'<button class="btn-main" style="background:#0f172a;margin-top:10px" onclick="cmpPrint()">🖨️ ПЕЧАТЬ</button>';
   if(doPrint===true)window.cmpPrint();
