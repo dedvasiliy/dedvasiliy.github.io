@@ -608,8 +608,18 @@ function setCat(c, noPush){if(!noPush && c !== cur) history.pushState({cat: c}, 
             <button class="btn-main" style="grid-column:span 2;background:#0f766e;margin:0" onclick="mexpBuild()">📊 ПОКАЗАТЬ</button>
         </div>
         <div id="mexpOut"></div>
+    </div>
+    <div class="card" style="margin-top:10px">
+        <div style="text-align:center;font-weight:900;margin-bottom:8px">СРАВНЕНИЕ ТАРИФОВ ВЫРАБОТКИ</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px">
+            <div><span class="lbl-small">С ДАТЫ</span><input type="date" id="cmpFrom"></div>
+            <div><span class="lbl-small">ПО ДАТУ</span><input type="date" id="cmpTo"></div>
+            <div style="grid-column:span 2"><span class="lbl-small">СТАРЫЙ ТАРИФ, ГРН ЗА ТОННУ</span><input type="number" step="any" id="cmpOld" style="width:100%"></div>
+            <button class="btn-main" style="grid-column:span 2;background:#7c3aed;margin:0" onclick="cmpBuild()">📊 СРАВНИТЬ: СТАРЫЙ И НОВЫЙ</button>
+        </div>
+        <div id="cmpOut"></div>
     </div>`;
-    { const _n=new Date(),_ym=_n.getFullYear()+'-'+String(_n.getMonth()+1).padStart(2,'0');gID('mexpFrom').value=_n.getFullYear()+'-01';gID('mexpTo').value=_ym; }
+    { const _n=new Date(),_ym=_n.getFullYear()+'-'+String(_n.getMonth()+1).padStart(2,'0');gID('mexpFrom').value=_n.getFullYear()+'-01';gID('mexpTo').value=_ym; gID('cmpFrom').value=_ym+'-01';gID('cmpTo').value=_n.toISOString().split('T')[0];gID('cmpOld').value=window.ptOldRate(); }
     
     // Ставим даты по умолчанию (с 1 числа текущего месяца по сегодня)
     const dObj = new Date();
@@ -6240,6 +6250,62 @@ window.mexpBuild=async function(doPrint){
   }catch(e){out.innerHTML='<div style="color:#dc2626;font-weight:900;padding:10px">Ошибка: '+esc(e&&e.message?e.message:String(e))+'</div>';}
 };
 window.mexpPrint=function(){gID('print-view').innerHTML='<style>@page{size:A4 portrait;margin:7mm}#print-view table.mx th:first-child,#print-view table.mx td:first-child{width:23%;word-break:break-word}#print-view table.mx th{font-size:7.5px;line-height:1.05}#print-view table.mx tr{break-inside:avoid;page-break-inside:avoid}#print-view table.mx thead{display:table-header-group}</style>'+(window.tempMexp||'');window.print();};
+
+/* ===== СРАВНЕНИЕ ТАРИФОВ ВЫРАБОТКИ: часы + старый тариф (грн/т) и часы + таблица ===== */
+window.cmpBuild=function(doPrint){
+  const f=gID('cmpFrom').value,t=gID('cmpTo').value,oR=parseFloat(String(gID('cmpOld').value).replace(',','.'))||0;
+  if(!f||!t)return alert('Выберите даты!');
+  if(f>t)return alert('Начальная дата позже конечной!');
+  try{localStorage.setItem('ptOldR',String(oR));}catch(e){}
+  const normD=d=>{if(!d)return '1970-01-01';d=String(d);if(d.includes('T'))d=d.split('T')[0];if(d.includes('.')){const p=d.split('.');if(p.length===3)return p[2]+'-'+p[1]+'-'+p[0];}return d;};
+  const kg={};
+  ['Krup_Report','ZSHM_Report','Vibro_Report'].forEach(dbN=>{
+    Object.values(data[dbN]||{}).forEach(kr=>{
+      const d=normD(kr.date);if(d<f||d>t)return;
+      let w=0;if(kr.rawBase&&kr.rawBase.w)w+=parseFloat(kr.rawBase.w)||0;if(kr.rawAdd)kr.rawAdd.forEach(a=>w+=parseFloat(a.w)||0);
+      [kr.operator,kr.assistant].forEach(p=>{if(!p)return;const k=d+'|'+p;kg[k]=kg[k]||{};kg[k][dbN]=(kg[k][dbN]||0)+w;});
+    });
+  });
+  const byW={},byD={};let any=false;
+  const seen={};
+  Object.values(data.Timesheet||{}).forEach(r=>{
+    const d=normD(r.date);if(d<f||d>t||!r.name)return;
+    const k=d+'|'+r.name;const kb=kg[k];if(!kb)return;
+    const tons=Object.values(kb).reduce((a,b)=>a+b,0)/1000;if(tons<=0)return;
+    const hrs=parseFloat(r.hours)||0,hr=parseFloat(r.hourlyRate)||0;
+    const hp=Math.round(hrs*hr);
+    const oldP=Math.round(tons*oR*100)/100;
+    const newP=Math.round(Object.entries(kb).reduce((a,[ws,w])=>a+window.calcProdPay(w/1000,oR,ws),0)*100)/100;
+    any=true;
+    const W=byW[r.name]=byW[r.name]||{days:0,tons:0,hp:0,o:0,n:0,fact:0};
+    W.days++;W.tons+=tons;W.hp+=hp;W.o+=hp+oldP;W.n+=hp+newP;W.fact+=parseFloat(r.rate)||0;
+    const D=byD[d]=byD[d]||{tons:0,o:0,n:0};D.tons+=tons;D.o+=hp+oldP;D.n+=hp+newP;
+  });
+  const out=gID('cmpOut');
+  if(!any){out.innerHTML='<div style="text-align:center;padding:10px;color:#64748b;font-weight:800">За выбранный период нет смен с выработкой</div>';return;}
+  const m=x=>(Math.round(x*100)/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const df=x=>'<td style="padding:4px;text-align:right;font-weight:900;color:'+(x>0.004?'#047857':x<-0.004?'#b91c1c':'#94a3b8')+'">'+(x>0.004?'+':'')+m(x)+'</td>';
+  const nm=x=>{const a=(window.ptState().apply||{})[x];const tb=a&&(window.ptState().tables||{})[a];return tb?tb.name:'не применена (старая ставка)';};
+  const tot={tons:0,o:0,n:0,hp:0,fact:0,days:0};
+  let rowsW='';
+  Object.keys(byW).sort().forEach(k=>{const W=byW[k];tot.tons+=W.tons;tot.o+=W.o;tot.n+=W.n;tot.hp+=W.hp;tot.fact+=W.fact;tot.days+=W.days;
+    rowsW+='<tr style="border-bottom:1px solid #e2e8f0"><td style="padding:4px">'+esc(k)+'</td><td style="padding:4px;text-align:center">'+W.days+'</td><td style="padding:4px;text-align:right">'+W.tons.toFixed(2)+'</td><td style="padding:4px;text-align:right;color:#64748b">'+m(W.o)+'</td><td style="padding:4px;text-align:right;font-weight:900">'+m(W.n)+'</td>'+df(W.n-W.o)+'</tr>';});
+  rowsW+='<tr style="background:#f1f5f9;font-weight:900"><td style="padding:5px">ИТОГО</td><td style="padding:5px;text-align:center">'+tot.days+'</td><td style="padding:5px;text-align:right">'+tot.tons.toFixed(2)+'</td><td style="padding:5px;text-align:right">'+m(tot.o)+'</td><td style="padding:5px;text-align:right">'+m(tot.n)+'</td>'+df(tot.n-tot.o)+'</tr>';
+  let rowsD='';
+  Object.keys(byD).sort().forEach(d=>{const D=byD[d];rowsD+='<tr style="border-bottom:1px solid #e2e8f0"><td style="padding:4px">'+d.split('-').reverse().join('.')+'</td><td style="padding:4px;text-align:right">'+D.tons.toFixed(2)+'</td><td style="padding:4px;text-align:right;color:#64748b">'+m(D.o)+'</td><td style="padding:4px;text-align:right;font-weight:900">'+m(D.n)+'</td>'+df(D.n-D.o)+'</tr>';});
+  const hd='<tr style="background:#e2e8f0"><th style="padding:4px;text-align:left">';
+  const pct=tot.o>0?((tot.n-tot.o)/tot.o*100):0;
+  const html='<div style="font-family:sans-serif;color:#000"><div style="text-align:center;font-weight:900;font-size:15px">СРАВНЕНИЕ ТАРИФОВ ВЫРАБОТКИ</div>'
+   +'<div style="text-align:center;font-size:11px;margin:2px 0 6px">'+f.split('-').reverse().join('.')+' — '+t.split('-').reverse().join('.')+'</div>'
+   +'<div style="font-size:11px;margin-bottom:6px"><b>СТАРЫЙ:</b> часы + '+oR+' грн за тонну.<br><b>НОВЫЙ:</b> часы + таблица (крупорушка и ЗШМ — '+esc(nm('krup'))+'; вибростол — '+esc(nm('vibro'))+').<br>Считаются только смены с выработкой. Часы = часы смены (без обеда) × почасовая ставка работника. Премии, погрузка и фасовка в сравнение не входят.</div>'
+   +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px"><div style="border:2px solid #94a3b8;border-radius:10px;padding:5px 8px"><div style="font-size:9px;font-weight:800;color:#475569">СТАРЫЙ ТАРИФ</div><div style="font-size:16px;font-weight:900">'+m(tot.o)+'</div></div><div style="border:2px solid #3b82f6;border-radius:10px;padding:5px 8px"><div style="font-size:9px;font-weight:800;color:#1d4ed8">НОВЫЙ (ТАБЛИЦА)</div><div style="font-size:16px;font-weight:900">'+m(tot.n)+'</div></div><div style="border:2px solid '+(tot.n>=tot.o?'#10b981':'#ef4444')+';border-radius:10px;padding:5px 8px"><div style="font-size:9px;font-weight:800;color:#475569">РАЗНИЦА</div><div style="font-size:16px;font-weight:900;color:'+(tot.n>=tot.o?'#047857':'#b91c1c')+'">'+(tot.n>=tot.o?'+':'')+m(tot.n-tot.o)+'<span style="font-size:10px"> ('+(pct>=0?'+':'')+pct.toFixed(1)+'%)</span></div></div></div>'
+   +'<div style="font-weight:900;font-size:12px;margin:6px 0 3px">ПО РАБОТНИКАМ (часы + выработка, грн)</div><table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700">'+hd+'Работник</th><th style="padding:4px">Дн.</th><th style="padding:4px;text-align:right">Тонн</th><th style="padding:4px;text-align:right">Старый</th><th style="padding:4px;text-align:right">Новый</th><th style="padding:4px;text-align:right">Разница</th></tr>'+rowsW+'</table>'
+   +'<div style="font-weight:900;font-size:12px;margin:10px 0 3px">ПО ДНЯМ (все работники вместе)</div><table style="width:100%;border-collapse:collapse;font-size:12px;font-weight:700">'+hd+'Дата</th><th style="padding:4px;text-align:right">Тонн</th><th style="padding:4px;text-align:right">Старый</th><th style="padding:4px;text-align:right">Новый</th><th style="padding:4px;text-align:right">Разница</th></tr>'+rowsD+'</table></div>';
+  window.tempCmp=html;
+  out.innerHTML=html+'<button class="btn-main" style="background:#0f172a;margin-top:10px" onclick="cmpPrint()">🖨️ ПЕЧАТЬ</button>';
+  if(doPrint===true)window.cmpPrint();
+};
+window.cmpPrint=function(){gID('print-view').innerHTML='<style>@page{size:A4 portrait;margin:8mm}</style>'+(window.tempCmp||'');window.print();};
 window.calcFinances = async function() {
     const dFrom = gID('finFrom').value;
     const dTo = gID('finTo').value;
