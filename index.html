@@ -10080,6 +10080,16 @@ window.ptPrint=function(t,name,old){
     const h='<div style="font-family:sans-serif;color:#000;padding:10px"><div style="font-size:18px;font-weight:900;margin-bottom:6px">'+esc(name||t.name||'Таблица оплаты выработки')+'</div>'+boxes+'<div style="font-size:11px;margin-bottom:8px">Ставка растёт с каждым килограммом. С порога все тонны смены оплачиваются по ставке достигнутого объёма. БЫЛО = тонны × '+window.ptOldRate()+' грн (старый тариф). СТАЛО = выработка по таблице. «Всего» = выработка + почасовая оплата. РАЗНИЦА = «Всего» СТАЛО минус «Всего» БЫЛО: плюс — работник получает больше, минус — меньше.'+(po?' Жёлтым выделены строки, изменённые при правке.':'')+'</div>'+window.ptPreview(t,po,true).replace(/font-size:12px/,'font-size:14px').replace(/position:sticky;top:0/,'')+'</div>';
     gID('print-view').innerHTML=h;window.print();
 };
+window.ptPrintPlain=function(t,name){
+    const p=window.ptParams(t),stp=window.ptStep();
+    let rows='';
+    for(let i=0;i*stp<=12.0001;i++){const x=+(i*stp).toFixed(2);
+        const r=window.progRateP(x,p),pay=Math.round(x*1000*r),ok=x>0&&r>0;
+        rows+='<tr style="border-bottom:1px solid #94a3b8'+(ok?'':';color:#94a3b8')+'"><td style="padding:5px 8px;font-weight:900">'+x+'</td><td style="padding:5px 8px;text-align:right">'+(ok?+(r*100).toFixed(2):'—')+'</td><td style="padding:5px 8px;text-align:right">'+(ok?(r*1000).toFixed(1):'—')+'</td><td style="padding:5px 8px;text-align:right;font-weight:900">'+pay+'</td></tr>';
+    }
+    gID('print-view').innerHTML='<style>@page{size:A4 portrait;margin:12mm}</style><div style="font-family:sans-serif;color:#000;padding:6px"><div style="font-size:20px;font-weight:900;margin-bottom:4px">'+esc(name||t.name||'Оплата выработки')+'</div><div style="font-size:12px;margin-bottom:10px">Оплата выработки по тоннам за смену. '+(p.on&&p.minT>0?'Начинается с '+p.minT+' т. ':'')+'Все тонны смены оплачиваются по ставке достигнутого объёма.</div><table style="width:100%;border-collapse:collapse;font-size:15px"><tr style="background:#e2e8f0"><th style="padding:6px 8px;text-align:left">Тонн за смену</th><th style="padding:6px 8px;text-align:right">Ставка, коп/кг</th><th style="padding:6px 8px;text-align:right">Ставка, грн/т</th><th style="padding:6px 8px;text-align:right">Выработка, грн</th></tr>'+rows+'</table></div>';
+    window.print();
+};
 window.ptOpen=function(){
     const st=window.ptState();
     let h='<div class="card" style="padding:8px;margin:0 0 8px;background:#f8fafc">'+window.ptSummaryHtml()+'</div>';
@@ -10103,7 +10113,7 @@ window.ptApply=async function(id,key){
 window.ptView=function(id){
     const t=window.ptState().tables[id];if(!t)return;
     gID('mT').innerText=t.name;
-    gID('mB').innerHTML='<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:6px">'+esc(window.ptRule(t))+'<br>С порога все тонны смены оплачиваются по ставке достигнутого объёма.</div>'+window.ptBoxes(t,null,true)+window.ptHrBox()+'<div id="ptViewT">'+window.ptPreview(t,null,true)+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button class="btn-main" style="background:#0f172a;margin:0" onclick="ptPrint(window._ptViewT,window._ptViewT.name)">🖨 ПЕЧАТЬ</button><button class="btn-main" style="background:#64748b;margin:0" onclick="ptOpen()">← НАЗАД</button></div>';
+    gID('mB').innerHTML='<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:6px">'+esc(window.ptRule(t))+'<br>С порога все тонны смены оплачиваются по ставке достигнутого объёма.</div>'+window.ptBoxes(t,null,true)+window.ptHrBox()+'<div id="ptViewT">'+window.ptPreview(t,null,true)+'</div><button class="btn-main" style="background:#1d4ed8;margin:8px 0 0" onclick="ptPrintPlain(window._ptViewT,window._ptViewT.name)">🖨 ПЕЧАТЬ: ТОЛЬКО ТАБЛИЦА ВЫРАБОТКИ</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><button class="btn-main" style="background:#0f172a;margin:0" onclick="ptPrint(window._ptViewT,window._ptViewT.name)">🖨 ПЕЧАТЬ ПОЛНАЯ</button><button class="btn-main" style="background:#64748b;margin:0" onclick="ptOpen()">← НАЗАД</button></div>';
     window._ptViewT=t;window._ptRefresh=function(){gID('ptViewT').innerHTML=window.ptPreview(t,null,true);};
 };
 window._ptEditId='';
