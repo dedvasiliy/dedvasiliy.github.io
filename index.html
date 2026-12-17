@@ -242,6 +242,76 @@ body.dark-theme .toast-msg {
 <div id="mdl" class="modal"><div class="modal-box"><div class="modal-header"><div style="display:flex;align-items:center;gap:10px;"><h4 id="mT" style="margin:0;font-size:15px;font-weight:900"></h4><span id="mQty" style="color:var(--p);font-weight:900;font-size:14px;display:none;">0 шт/кг</span></div><button onclick="closeModal()" style="border:none;background:#fee2e2;color:#dc2626;font-size:12px;font-weight:900;padding:8px 14px;border-radius:8px;cursor:pointer">✕ ЗАКРЫТЬ</button></div><div id="mB" class="modal-body"></div></div></div>
 <div id="confMdl" class="modal"><div id="confBox" class="modal-box" style="text-align:center;padding:20px"><h3 style="margin:0 0 10px">ПОДТВЕРЖДЕНИЕ</h3><div id="confContent" class="conf-report" style="max-height:60vh;overflow-y:auto;margin-bottom:15px"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn-main" onclick="closeConf()" style="background:#ccc;color:#333">НЕТ</button><button class="btn-main" onclick="doConfirm()" style="background:green">ДА</button></div></div></div>
 <div id="print-view"></div>
+<script>
+/* Печать на iPhone/iPad из программы с иконки (и в Chrome на айфоне): window.print там не работает.
+   Делаем PDF из содержимого печати и открываем меню айфона («Напечатать»). */
+(function(){
+  var iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var bad=iOS&&(navigator.standalone===true||/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent));
+  if(!bad)return;
+  var PX=96/25.4;
+  function loadJs(u){return new Promise(function(res,rej){if(document.querySelector('script[data-lib="'+u+'"]'))return res();var s=document.createElement('script');s.src=u;s.setAttribute('data-lib',u);s.onload=res;s.onerror=function(){rej(new Error('Не загрузилась библиотека печати (нужен интернет)'));};document.head.appendChild(s);});}
+  function box(){var b=document.getElementById('iosPrintBox');if(!b){b=document.createElement('div');b.id='iosPrintBox';b.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#0f172a;display:flex;align-items:center;justify-content:center;padding:20px';document.body.appendChild(b);}return b;}
+  function show(html){box().innerHTML='<div style="background:#fff;border-radius:16px;padding:18px;width:100%;max-width:380px;text-align:center;font-family:sans-serif">'+html+'</div>';}
+  window._iosClosePrint=function(){var b=document.getElementById('iosPrintBox');if(b)b.remove();window._iosPrintFile=null;};
+  window._iosSharePrint=function(){
+    var f=window._iosPrintFile;if(!f)return;
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(e){if(e&&e.name!=='AbortError')alert('Не удалось открыть меню: '+(e.message||e));});}
+    else{window.location.href=URL.createObjectURL(f);}
+  };
+  window.print=async function(){
+    var pv=document.getElementById('print-view');if(!pv)return;
+    show('<div style="font-weight:900;font-size:16px">Готовлю файл для печати…</div><div style="font-size:12px;color:#64748b;margin-top:6px">Подожди несколько секунд</div>');
+    var saved=pv.style.cssText;
+    try{
+      await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+      await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      var html=pv.innerHTML,wmm=210,hmm=297,m=8;
+      var pg=html.match(/@page\s*\{([^}]*)\}/);
+      if(pg){
+        var sz=(pg[1].match(/size:\s*([^;}]+)/)||[])[1]||'';
+        var mm=sz.match(/([\d.]+)mm\s+([\d.]+)mm/);
+        if(mm){wmm=parseFloat(mm[1]);hmm=parseFloat(mm[2]);}
+        else if(/A5/i.test(sz)){wmm=148;hmm=210;}
+        else if(/A3/i.test(sz)){wmm=297;hmm=420;}
+        if(/landscape/i.test(sz)&&wmm<hmm){var t=wmm;wmm=hmm;hmm=t;}
+        var mg=pg[1].match(/margin:\s*([\d.]+)(mm)?/);
+        if(mg)m=parseFloat(mg[1])||0;
+      }
+      var W=Math.round(wmm*PX),mpx=Math.round(m*PX);
+      pv.style.cssText='display:block;position:fixed;left:0;top:0;width:'+W+'px;height:auto;overflow:visible;padding:0 '+mpx+'px;box-sizing:border-box;background:#fff;color:#000;z-index:9999;margin:0';
+      await new Promise(function(r){setTimeout(r,150);});
+      var total=pv.scrollHeight,top0=pv.getBoundingClientRect().top;
+      var ys=[0,total];
+      pv.querySelectorAll('*').forEach(function(el){
+        var st=el.style,r=el.getBoundingClientRect();
+        if(st.pageBreakBefore==='always'||st.breakBefore==='page'||st.breakBefore==='always')ys.push(Math.round(r.top-top0));
+        if(st.pageBreakAfter==='always'||st.breakAfter==='page'||st.breakAfter==='always')ys.push(Math.round(r.bottom-top0));
+      });
+      ys=ys.filter(function(y){return y>=0&&y<=total;}).sort(function(a,b){return a-b;}).filter(function(y,i,a){return i===0||y-a[i-1]>3;});
+      var contentH=Math.round((hmm-2*m)*PX);
+      var jsPDF=window.jspdf.jsPDF;
+      var pdf=new jsPDF({unit:'mm',format:[wmm,hmm],orientation:wmm>hmm?'l':'p'});
+      var pages=0;
+      for(var i=0;i<ys.length-1;i++){
+        for(var y=ys[i];y<ys[i+1]-3;y+=contentH){
+          var h=Math.min(contentH,ys[i+1]-y);
+          var cv=await html2canvas(pv,{scale:2,backgroundColor:'#fff',useCORS:true,x:0,y:y,width:W,height:h,windowWidth:W,scrollX:0,scrollY:0});
+          if(pages>0)pdf.addPage([wmm,hmm],wmm>hmm?'l':'p');
+          pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,m,wmm,h/PX);
+          pages++;
+        }
+      }
+      if(!pages)throw new Error('Нечего печатать');
+      var blob=pdf.output('blob');
+      window._iosPrintFile=new File([blob],'Печать.pdf',{type:'application/pdf'});
+      show('<div style="font-weight:900;font-size:16px;margin-bottom:4px">Файл готов</div><div style="font-size:12px;color:#64748b;margin-bottom:12px">Страниц: '+pages+'. Нажми кнопку и выбери в меню «Напечатать».</div><button onclick="_iosSharePrint()" style="width:100%;padding:14px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:900;font-size:15px;margin-bottom:8px">🖨️ ПЕЧАТЬ</button><button onclick="_iosClosePrint()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#e2e8f0;color:#334155;font-weight:900;font-size:14px">ЗАКРЫТЬ</button>');
+    }catch(e){
+      show('<div style="font-weight:900;color:#dc2626;margin-bottom:8px">Не получилось подготовить печать</div><div style="font-size:12px;color:#475569;margin-bottom:12px">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</div><button onclick="_iosClosePrint()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#e2e8f0;font-weight:900">ЗАКРЫТЬ</button>');
+    }finally{pv.style.cssText=saved;}
+  };
+})();
+</script>
 <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script><script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script><script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script><script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-messaging.js"></script>
 <script>
 const WS_CFG={'VIBRO':{title:'ВИБРОСТОЛ',db:'Vibro_Report',prefix:'v',note:'Вібро'},'KRUP':{title:'КРУПОРУШКА',db:'Krup_Report',prefix:'k',note:'Крупорушка'},'ZSHM':{title:'ЗШМ',db:'ZSHM_Report',prefix:'z',note:'ЗШМ'}};
