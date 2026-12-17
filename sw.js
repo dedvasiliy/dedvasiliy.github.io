@@ -26,7 +26,8 @@ self.addEventListener('push', (event) => {
     await c.put('/__notiflog', new Response(JSON.stringify(arr)));
   }).catch(() => {});
   event.waitUntil(Promise.all([save, self.registration.showNotification(title, {
-    body: body,
+    body: d.full || body,
+    actions: [{ action: 'go', title: 'Перейти' }],
     vibrate: [400, 150, 400, 150, 400],
     requireInteraction: true,
     tag: d.tag || 'crit-stock',
@@ -35,7 +36,17 @@ self.addEventListener('push', (event) => {
 });
 
 self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
+  const n = event.notification;
+  if (event.action !== 'go') {
+    // нажали на сам текст: не уходим на сайт, оповещение остаётся на экране (можно раскрыть и прочитать)
+    n.close();
+    event.waitUntil(self.registration.showNotification(n.title, {
+      body: n.body, tag: n.tag, actions: [{ action: 'go', title: 'Перейти' }],
+      requireInteraction: true, silent: true
+    }));
+    return;
+  }
+  n.close();
   event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) {
       if ('focus' in c) {
