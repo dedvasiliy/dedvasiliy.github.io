@@ -7243,7 +7243,7 @@ window.openRationsReport = function(forceYear, forceMonth) {
             h += `<div style="background:#f8fafc;border:2px solid #0d9488;border-radius:8px;padding:8px;margin-bottom:8px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0d9488;padding-bottom:4px;margin-bottom:6px;">
                     <span style="font-weight:900;color:#0f172a;font-size:14px;">${esc(n)}</span>
-                    <span style="font-size:10px;color:#64748b;font-weight:900;">${arr.length} выдач</span>
+                    <span style="font-size:10px;color:#64748b;font-weight:900;">выдач: ${arr.length}</span>
                 </div>`;
             arr.forEach(v => {
                 let dArr = v.date.split('-');
