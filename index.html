@@ -3651,6 +3651,7 @@ window.notifShow=async function(){
   gID('mT').innerText='🔔 ОПОВЕЩЕНИЯ';gID('mdl').style.display='flex';
 };
 try{navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='goHome'&&typeof isLogged!=='undefined'&&isLogged){try{closeModal();}catch(x){}setCat('Home');setTimeout(window.notifShow,300);}});}catch(e){}
+try{window._chkOpenFlag=function(){if(!window.caches)return;caches.open('notif-log').then(c=>c.match('/__open').then(r=>{if(!r)return;c.delete('/__open');let t=0;const iv=setInterval(()=>{t++;if(typeof isLogged!=='undefined'&&isLogged){clearInterval(iv);try{closeModal();}catch(x){}setTimeout(window.notifShow,500);}else if(t>120)clearInterval(iv);},1000);}));};_chkOpenFlag();document.addEventListener('visibilitychange',()=>{if(!document.hidden)_chkOpenFlag();});}catch(e){}
 try{if(/[?&]n=1/.test(location.search)){history.replaceState(null,'',location.pathname);let _nt=0;const _ni=setInterval(()=>{_nt++;if(typeof isLogged!=='undefined'&&isLogged){clearInterval(_ni);setTimeout(window.notifShow,800);}else if(_nt>600)clearInterval(_ni);},1000);}}catch(e){}
 window.critPushStatus=function(){
   const el=gID('critPushBox');if(!el)return;

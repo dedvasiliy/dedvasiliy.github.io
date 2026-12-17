@@ -54,7 +54,8 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
   n.close();
-  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+  const flag = caches.open('notif-log').then((c) => c.put('/__open', new Response('1'))).catch(() => {});
+  event.waitUntil(flag.then(() => clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) {
       if ('focus' in c) {
         c.postMessage({ type: 'goHome' });   // открытая программа: главная + окно с текстом оповещений
@@ -62,5 +63,5 @@ self.addEventListener('notificationclick', (event) => {
       }
     }
     return clients.openWindow('/?n=1');      // закрытая: после входа покажет текст оповещений
-  }));
+  })));
 });
