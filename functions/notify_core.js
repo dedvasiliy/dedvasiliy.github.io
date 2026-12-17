@@ -97,12 +97,11 @@ async function run(admin,opts){
     const msgs=[];
     const f=v=>String(Math.round(v*100)/100);
     if(pl.toSend.length){
-      const allLines=pl.toSend.map(x=>(LBL[x.cat]||x.cat)+' · '+x.name+': '+f(x.qty)+' из '+x.min+' '+x.u);
-      const lines=allLines.slice(0,6);
-      if(allLines.length>6)lines.push('…и ещё '+(allLines.length-6));
+      const grp={};pl.toSend.forEach(x=>{const c=LBL[x.cat]||x.cat;(grp[c]=grp[c]||[]).push(x.name+' '+f(x.qty)+'/'+x.min+x.u);});
+      const allLines=Object.keys(grp).map(c=>c+': '+grp[c].join('; '));
       let full=allLines.join('\n');
       while(Buffer.byteLength(full,'utf8')>3000&&allLines.length>1){allLines.pop();full=allLines.join('\n')+'\n…';}
-      msgs.push({title:'🔔 Критический остаток',body:lines.join('\n'),full:full,tag:'crit-stock'});
+      msgs.push({title:'🔔 Критический остаток',body:full,full:full,tag:'crit-stock'});
     }
     if(pl.morning){
       payMsg(now.day).forEach(t=>msgs.push({title:'💰 Выплата',body:t,tag:'payday'}));
