@@ -7234,19 +7234,29 @@ window.openRationsReport = function(forceYear, forceMonth) {
     if (list.length === 0) {
         h += '<div style="text-align:center;padding:20px;color:#64748b;font-weight:900;">В этом месяце пайки не выдавались</div>';
     } else {
-        list.forEach(v => {
-            let dArr = v.date.split('-'); 
-            let dFormat = `${dArr[2]}.${dArr[1]}.${dArr[0]}`; 
-            let details = v.goodsDetails || 'Нет данных';
-            let amt = v.rationTotal || 0;
-            
-            h += `<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px;margin-bottom:5px;">
-                <div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b;margin-bottom:4px;border-bottom:1px dashed #cbd5e1;padding-bottom:2px;">
-                    <span>${dFormat}</span>
-                    <span style="font-weight:900;color:#0f172a;font-size:12px;">${esc(v.name)}</span>
-                </div>
-                <div style="font-size:11px;font-weight:bold;color:#0d9488;margin-bottom:4px;line-height:1.5;">${details}</div>
-                <div style="text-align:right;font-size:12px;font-weight:900;color:#0d9488;border-top:1px dashed #cbd5e1;padding-top:4px;">Сумма пайка: ${Number(amt).toFixed(2)} ₴${v.rationOver>0?` <span style="color:#dc2626">(перебор ${v.rationOver} ₴ удержан с З/П)</span>`:''}</div>
+        const byP = {}, order = [];
+        list.forEach(v => { const n = v.name || '—'; if (!byP[n]) { byP[n] = []; order.push(n); } byP[n].push(v); });
+        order.forEach(n => {
+            const arr = byP[n];
+            const tot = arr.reduce((a, v) => a + (Number(v.rationTotal) || 0), 0);
+            const over = arr.reduce((a, v) => a + (Number(v.rationOver) || 0), 0);
+            h += `<div style="background:#f8fafc;border:2px solid #0d9488;border-radius:8px;padding:8px;margin-bottom:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0d9488;padding-bottom:4px;margin-bottom:6px;">
+                    <span style="font-weight:900;color:#0f172a;font-size:14px;">${esc(n)}</span>
+                    <span style="font-size:10px;color:#64748b;font-weight:900;">${arr.length} выдач</span>
+                </div>`;
+            arr.forEach(v => {
+                let dArr = v.date.split('-');
+                let dFormat = `${dArr[2]}.${dArr[1]}.${dArr[0]}`;
+                let details = v.goodsDetails || 'Нет данных';
+                let amt = v.rationTotal || 0;
+                h += `<div style="border-bottom:1px dashed #cbd5e1;padding:4px 0;">
+                    <div style="font-size:10px;color:#64748b;font-weight:900;">${dFormat}</div>
+                    <div style="font-size:11px;font-weight:bold;color:#0d9488;line-height:1.5;">${details}</div>
+                    <div style="text-align:right;font-size:11px;font-weight:900;color:#0d9488;">${Number(amt).toFixed(2)} ₴${v.rationOver>0?` <span style="color:#dc2626">(перебор ${v.rationOver} ₴ удержан с З/П)</span>`:''}</div>
+                </div>`;
+            });
+            h += `<div style="text-align:right;font-size:13px;font-weight:900;color:#0d9488;padding-top:6px;">ИТОГО: ${tot.toFixed(2)} ₴${over>0?` <span style="color:#dc2626;font-size:11px">(удержано с З/П: ${over} ₴)</span>`:''}</div>
             </div>`;
         });
     }
