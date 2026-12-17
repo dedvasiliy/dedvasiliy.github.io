@@ -21,7 +21,7 @@ self.addEventListener('push', (event) => {
   const save = caches.open('notif-log').then(async (c) => {
     let arr = [];
     try { const r = await c.match('/__notiflog'); if (r) arr = await r.json(); } catch (e) {}
-    arr.unshift({ t: Date.now(), title: title, body: body });
+    arr.unshift({ t: Date.now(), title: title, body: d.full || body });
     arr = arr.slice(0, 20);
     await c.put('/__notiflog', new Response(JSON.stringify(arr)));
   }).catch(() => {});
