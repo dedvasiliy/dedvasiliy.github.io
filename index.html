@@ -3440,12 +3440,12 @@ window.blPrint=async function(id){
         hideLoad();
         const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
         if(iOS){
+            try{window._blShareFile=await blMakeFile(id);}catch(e){window._blShareFile=null;}
             /* iPhone/iPad: печать работает только по прямому нажатию кнопки, поэтому показываем окно с кнопками */
             gID('mT').innerText='ПЕЧАТЬ: '+(((data.Blanks||{})[id]||{}).name||'файл');
             gID('mB').innerHTML=pages.slice(0,1).map(p=>`<img src="${p.url}" style="display:block;max-width:100%;max-height:45vh;width:auto;height:auto;margin:0 auto 10px;border:1px solid #cbd5e1;background:#fff">`).join('')
-              +`<button class="btn-main" style="background:#0f172a;margin:0 0 8px" onclick="window.print()">🖨️ ПЕЧАТЬ</button>`
-              +`<button class="btn-main" style="background:#4338ca;margin:0 0 8px" onclick="blShare('${id}')">📤 ОТКРЫТЬ МЕНЮ: «ПЕЧАТЬ» / ПОДЕЛИТЬСЯ</button>`
-              +`<div style="font-size:11px;color:#64748b;font-weight:700;text-align:center">Если «Печать» не открывает окно принтера, нажми вторую кнопку и выбери в меню «Напечатать».</div>`;
+              +`<button class="btn-main" style="background:#2563eb;margin:0 0 8px" onclick="blShare('${id}')">🖨️ ПЕЧАТЬ (откроется меню айфона)</button>`
+              +`<div style="font-size:11px;color:#64748b;font-weight:700;text-align:center">В меню, которое откроется, нажми «Напечатать» и выбери принтер.</div>`;
             gID('mdl').querySelector('.modal-box').style.maxWidth='';
             gID('mdl').style.display='flex';
             return;
@@ -3453,16 +3453,22 @@ window.blPrint=async function(id){
         setTimeout(()=>window.print(),200);
     }catch(e){hideLoad();alert(e&&e.message||e);}
 };
-window.blShare=async function(id){
-    try{
-        const x=(data.Blanks||{})[id]||{};
-        const d=await blGet(id);
-        const blob=await (await fetch(d)).blob();
-        const ext=x.type==='pdf'?'pdf':((blob.type||'').split('/')[1]||'jpg').replace('jpeg','jpg');
-        const file=new File([blob],(x.name||'file').replace(/[\\/:*?"<>|]/g,'_')+'.'+ext,{type:blob.type||(x.type==='pdf'?'application/pdf':'image/jpeg')});
-        if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});}
-        else{const u=URL.createObjectURL(blob);window.open(u,'_blank');}
-    }catch(e){if(e&&e.name==='AbortError')return;alert('Не удалось открыть меню: '+(e&&e.message||e));}
+window.blMakeFile=async function(id){
+    const x=(data.Blanks||{})[id]||{};
+    const d=await blGet(id);
+    const blob=await (await fetch(d)).blob();
+    const ext=x.type==='pdf'?'pdf':((blob.type||'').split('/')[1]||'jpg').replace('jpeg','jpg');
+    return new File([blob],(x.name||'file').replace(/[\\/:*?"<>|]/g,'_')+'.'+ext,{type:blob.type||(x.type==='pdf'?'application/pdf':'image/jpeg')});
+};
+window.blShare=function(id){
+    /* вызывается сразу по нажатию: файл уже подготовлен, иначе iPhone блокирует меню */
+    const file=window._blShareFile;
+    if(!file){alert('Файл не подготовлен, закрой окно и нажми «Печать» ещё раз');return;}
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({files:[file]}).catch(e=>{if(e&&e.name!=='AbortError')alert('Не удалось открыть меню: '+(e.message||e));});
+    }else{
+        const u=URL.createObjectURL(file);window.location.href=u;
+    }
 };
 
 
