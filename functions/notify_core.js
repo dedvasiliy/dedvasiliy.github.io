@@ -97,7 +97,7 @@ async function run(admin,opts){
     const msgs=[];
     const f=v=>String(Math.round(v*100)/100);
     if(pl.toSend.length){
-      const allLines=pl.toSend.map(x=>(LBL[x.cat]||x.cat)+' · '+x.name+': '+f(x.qty)+' '+x.u+' (мин. '+x.min+')');
+      const allLines=pl.toSend.map(x=>(LBL[x.cat]||x.cat)+' · '+x.name+': '+f(x.qty)+' из '+x.min+' '+x.u);
       const lines=allLines.slice(0,6);
       if(allLines.length>6)lines.push('…и ещё '+(allLines.length-6));
       let full=allLines.join('\n');

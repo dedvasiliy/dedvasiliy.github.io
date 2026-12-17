@@ -25,14 +25,20 @@ self.addEventListener('push', (event) => {
     arr = arr.slice(0, 20);
     await c.put('/__notiflog', new Response(JSON.stringify(arr)));
   }).catch(() => {});
-  event.waitUntil(Promise.all([save, self.registration.showNotification(title, {
-    body: d.full || body,
-    actions: [{ action: 'go', title: 'Перейти' }],
-    vibrate: [400, 150, 400, 150, 400],
-    requireInteraction: true,
-    tag: d.tag || 'crit-stock',
-    renotify: true
-  })]));
+  const cat = d.tag || 'crit-stock';
+  // каждое оповещение — новое (уникальный тег), чтобы телефон всегда подавал звук и вибрацию; старые такого же вида убираем
+  const show = self.registration.getNotifications().then((list) => {
+    list.forEach((n) => { if (n.data && n.data.cat === cat) n.close(); });
+    return self.registration.showNotification(title, {
+      body: d.full || body,
+      actions: [{ action: 'go', title: 'Перейти' }],
+      vibrate: [400, 150, 400, 150, 400],
+      requireInteraction: true,
+      tag: cat + '-' + Date.now(),
+      data: { cat: cat }
+    });
+  });
+  event.waitUntil(Promise.all([save, show]));
 });
 
 self.addEventListener('notificationclick', (event) => {
@@ -41,7 +47,7 @@ self.addEventListener('notificationclick', (event) => {
     // нажали на сам текст: не уходим на сайт, оповещение остаётся на экране (можно раскрыть и прочитать)
     n.close();
     event.waitUntil(self.registration.showNotification(n.title, {
-      body: n.body, tag: n.tag, actions: [{ action: 'go', title: 'Перейти' }],
+      body: n.body, tag: n.tag, data: n.data, actions: [{ action: 'go', title: 'Перейти' }],
       requireInteraction: true, silent: true
     }));
     return;
