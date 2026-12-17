@@ -43,7 +43,8 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   const n = event.notification;
-  if (event.action !== 'go') {
+  const isIOS = /iPad|iPhone|iPod/.test(self.navigator.userAgent || '');
+  if (event.action !== 'go' && !isIOS) {
     // нажали на сам текст: не уходим на сайт, оповещение остаётся на экране (можно раскрыть и прочитать)
     n.close();
     event.waitUntil(self.registration.showNotification(n.title, {
