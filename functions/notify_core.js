@@ -62,6 +62,7 @@ function plan(low,state,now,manual){
   else if(now.hour>=8&&now.hour<=17)toSend=low.filter(x=>!state[x.key]);
   else return null;
   const newState={_morning:morning?now.day:(state._morning||null)};
+  if(state._pay)newState._pay=state._pay;
   low.forEach(x=>{newState[x.key]=state[x.key]||now.day;});
   if(newState._morning===null)delete newState._morning;
   return {morning,toSend,newState};
@@ -93,6 +94,8 @@ async function run(admin,opts){
     const now=kyiv();
       const pl=plan(low,state,now,manual);
     if(!pl){console.log('Вне рабочих часов (7–17 по Киеву), пропускаю');return;}
+    const payNow=!manual&&now.hour>=8&&now.hour<=17&&state._pay!==now.day;
+    if(payNow)pl.newState._pay=now.day;
     await root.child('CritState').set(pl.newState);
     const msgs=[];
     const f=v=>String(Math.round(v*100)/100);
@@ -103,10 +106,10 @@ async function run(admin,opts){
       msgs.push({title:'🔔 Критический остаток',body:full,full:full,tag:'crit-stock'});
     }
     if(pl.morning){
-      payMsg(now.day).forEach(t=>msgs.push({title:'💰 Выплата',body:t,tag:'payday'}));
       const acc=accessMsg(html,now.day);
       if(acc)msgs.push({title:'⚠️ Срок доступа к сайту',body:acc,tag:'access-exp'});
     }
+    if(payNow)payMsg(now.day).forEach(t=>msgs.push({title:'💰 Выплата',body:t,tag:'payday'}));
     const tokens=Object.keys(data.PushTokens);
     console.log('ниже минимума:',low.length,'сообщений:',msgs.length,'телефонов:',tokens.length,pl.morning?'(утренний запуск)':'(дневной)');
     if(!msgs.length||!tokens.length)return;
