@@ -56,6 +56,7 @@ function kyiv(){
    утром (первый запуск дня, с 7:00) — весь список ниже минимума + дни выплат + срок доступа;
    днём (8–17) — только позиции, которые упали ниже минимума после предыдущей проверки */
 function plan(low,state,now,manual){
+  if(!manual){const t=now.day.split('-').map(Number);const wd=new Date(Date.UTC(t[0],t[1]-1,t[2])).getUTCDay();if(wd===0||wd===6)return null;}   // в субботу и воскресенье не присылаем
   const morning=manual||(now.hour>=7&&now.hour<=17&&state._morning!==now.day);
   let toSend;
   if(morning)toSend=low;

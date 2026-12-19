@@ -5,7 +5,7 @@ const core = require('./notify_core.js');
 admin.initializeApp({ databaseURL: 'https://myproductionapp-bd872-default-rtdb.firebaseio.com' });
 
 exports.critNotify = onSchedule(
-  { schedule: '0 7-17 * * *', timeZone: 'Europe/Kiev', region: 'europe-west1', timeoutSeconds: 120, memory: '256MiB' },
+  { schedule: '0 7-17 * * 1-5', timeZone: 'Europe/Kiev', region: 'europe-west1', timeoutSeconds: 120, memory: '256MiB' },
   async () => {
     let html = '';
     try { html = await (await fetch('https://dedvasiliy.github.io/index.html', { cache: 'no-store' })).text(); } catch (e) { console.log('index.html не загрузился', e.message); }
