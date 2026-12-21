@@ -5425,6 +5425,7 @@ window.previewWorkshop=function(k){
                     opHours = Math.max(0, overlapEnd - overlapStart - window.shiftLunch(opClean, d, ts, null)); // Обед 30 мин - один раз в день
                     
                     let hRate = parseFloat(t.hourlyRate) || (parseFloat(t.rate||0) / (parseFloat(t.hours)||8));
+                    operatorBonus = window.calcProdPayPart(tRaw / 1000, opProdRate, c.db, opHours, parseFloat(t.hours)||0);
                     opSal = (opHours * hRate) + operatorBonus;
                     opFound = true;
                 }
@@ -5924,7 +5925,7 @@ window.saveTimesheetBatch = function() {
     });
 
     const loadKgByPerson = {}; 
-    const krupKgByPerson = {}; const krupKgByPersonDb = {};
+    const krupKgByPerson = {}; const krupKgByPersonDb = {}; const krupHrByPersonDb = {};
     
     // Обработка отгрузок
     if (data.ArchInvoices) Object.values(data.ArchInvoices).forEach(inv => {
@@ -5963,6 +5964,7 @@ window.saveTimesheetBatch = function() {
                 if (kr.rawBase && kr.rawBase.w) rawWeight += (parseFloat(kr.rawBase.w) || 0);
                 if (kr.rawAdd) kr.rawAdd.forEach(a => rawWeight += (parseFloat(a.w) || 0));
                 
+                const _kh = window.reportHrs(kr); [kr.operator, kr.assistant].forEach(pp => { if (pp) { (krupHrByPersonDb[pp] = krupHrByPersonDb[pp] || {})[dbName] = ((krupHrByPersonDb[pp] || {})[dbName] || 0) + _kh; } });
                 if (kr.operator) { krupKgByPerson[kr.operator] = (krupKgByPerson[kr.operator] || 0) + rawWeight; (krupKgByPersonDb[kr.operator] = krupKgByPersonDb[kr.operator] || {})[dbName] = ((krupKgByPersonDb[kr.operator] || {})[dbName] || 0) + rawWeight; }
                 if (kr.assistant) { krupKgByPerson[kr.assistant] = (krupKgByPerson[kr.assistant] || 0) + rawWeight; (krupKgByPersonDb[kr.assistant] = krupKgByPersonDb[kr.assistant] || {})[dbName] = ((krupKgByPersonDb[kr.assistant] || {})[dbName] || 0) + rawWeight; }
             }
@@ -6025,9 +6027,12 @@ window.saveTimesheetBatch = function() {
                 let pKg = krupKgByPerson[n] || 0;
                 if (pKg > 0 && prodRt > 0) {
                     let tons = pKg / 1000;
-                    prodPay = parseFloat(Object.entries(krupKgByPersonDb[n] || {}).reduce((sum, [wsN, kgW]) => sum + window.calcProdPay(kgW / 1000, prodRt, wsN), 0).toFixed(2));
+                    prodPay = parseFloat(Object.entries(krupKgByPersonDb[n] || {}).reduce((sum, [wsN, kgW]) => sum + window.calcProdPayPart(kgW / 1000, prodRt, wsN, (krupHrByPersonDb[n] || {})[wsN], hrs), 0).toFixed(2));
                     pay += prodPay;
                     { const pr=window.progRate(tons), pp=window.progParams();
+                      const _pt=Object.entries(krupKgByPersonDb[n]||{}).map(([wsN,kgW])=>{const mh=(krupHrByPersonDb[n]||{})[wsN]||0,ra=window.partRatio(mh,hrs);return ra<1?{mh,ra,pj:kgW/1000/ra}:null;}).filter(Boolean);
+                      if(_pt.length&&prodPay>0){const q=_pt[0];calcDet += `<br>Пр-во: ${tons.toFixed(2)}т × ${(prodPay/tons).toFixed(2)}₴/т = ${prodPay.toFixed(2)}₴<br><span style="font-size:10px;color:#64748b">на машине ${q.mh.toFixed(1)}ч из ${hrs.toFixed(1)}ч → ставка как за ${q.pj.toFixed(2)}т</span>`;}
+                      else
                       calcDet += (pp.minT>0&&pp.r0>0) ? (pr>0 ? `<br>Пр-во: ${tons.toFixed(2)}т × ${(pr*1000).toFixed(2)}₴/т = ${prodPay.toFixed(2)}₴` : `<br>Пр-во: ${tons.toFixed(2)}т (меньше ${pp.minT}т — без выработки)`) : `<br>Пр-во: ${tons.toFixed(2)}т × ${prodRt}₴`; }
                 }
 
@@ -6407,12 +6412,13 @@ window.cmpBuild=function(doPrint){
   if(f>t)return alert('Начальная дата позже конечной!');
   try{localStorage.setItem('ptOldR',String(oR));}catch(e){}
   const normD=d=>{if(!d)return '1970-01-01';d=String(d);if(d.includes('T'))d=d.split('T')[0];if(d.includes('.')){const p=d.split('.');if(p.length===3)return p[2]+'-'+p[1]+'-'+p[0];}return d;};
-  const kg={};
+  const kg={},kh={};
   ['Krup_Report','ZSHM_Report','Vibro_Report'].forEach(dbN=>{
     Object.values(data[dbN]||{}).forEach(kr=>{
       const d=normD(kr.date);if(d<f||d>t)return;
       let w=0;if(kr.rawBase&&kr.rawBase.w)w+=parseFloat(kr.rawBase.w)||0;if(kr.rawAdd)kr.rawAdd.forEach(a=>w+=parseFloat(a.w)||0);
-      [kr.operator,kr.assistant].forEach(p=>{if(!p)return;const k=d+'|'+p;kg[k]=kg[k]||{};kg[k][dbN]=(kg[k][dbN]||0)+w;});
+      const _h=window.reportHrs(kr);
+      [kr.operator,kr.assistant].forEach(p=>{if(!p)return;const k=d+'|'+p;kg[k]=kg[k]||{};kg[k][dbN]=(kg[k][dbN]||0)+w;kh[k]=kh[k]||{};kh[k][dbN]=(kh[k][dbN]||0)+_h;});
     });
   });
   const byW={},byD={};let any=false;
@@ -6424,7 +6430,7 @@ window.cmpBuild=function(doPrint){
     const hrs=parseFloat(r.hours)||0,hr=parseFloat(r.hourlyRate)||0;
     const hp=Math.round(hrs*hr);
     const oldP=Math.round(tons*oR*100)/100;
-    const newP=Math.round(Object.entries(kb).reduce((a,[ws,w])=>a+window.calcProdPay(w/1000,oR,ws),0)*100)/100;
+    const newP=Math.round(Object.entries(kb).reduce((a,[ws,w])=>a+window.calcProdPayPart(w/1000,oR,ws,(kh[k]||{})[ws],hrs),0)*100)/100;
     any=true;
     const W=byW[r.name]=byW[r.name]||{days:0,tons:0,hp:0,o:0,n:0,fact:0,rows:[]};
     const MN={Krup_Report:'Крупорушка',ZSHM_Report:'ЗШМ',Vibro_Report:'Вибростол'};
@@ -10329,6 +10335,16 @@ window.calcProdPay=function(tons,rate,ws){
     if(p.on && r>0) return t*1000*window.progRate(t,ws);   // с порога все тонны смены по ставке достигнутого объёма (крупорушка/ЗШМ — таблица №3, вибростол — №4)
     return t*r;
 };
+/* Выработка за часть дня: ставка — как за весь день (тонны ÷ долю времени на машине), платим за фактические тонны */
+window.partRatio=function(machH,dayH){machH=parseFloat(machH)||0;dayH=parseFloat(dayH)||0;if(machH<=0||dayH<=0)return 1;const r=machH/dayH;return r>=0.9?1:r;};
+window.calcProdPayPart=function(tons,rate,ws,machH,dayH){
+    const t=parseFloat(tons)||0, r=parseFloat(rate)||0, ratio=window.partRatio(machH,dayH);
+    if(ratio>=1) return window.calcProdPay(t,r,ws);
+    const p=window.progParams(ws);
+    if(p.on && r>0) return t*1000*window.progRate(t/ratio,ws);
+    return t*r;
+};
+window.reportHrs=function(kr){const g=x=>{const [h,m]=String(x||'').split(':').map(Number);return (h||0)+((m||0)/60);};if(!kr||!kr.timeStart||!kr.timeEnd)return 0;let h=g(kr.timeEnd)-g(kr.timeStart);if(h<0)h+=24;if(h>5)h-=0.5;return Math.max(0,h);};
 window.calcShiftSalaryEdit = function(v, rawKg, ws) {
     // Пересчет зарплаты смены при редактировании (та же логика, что при создании смены)
     const getDec = t => { const [h,m]=String(t||'00:00').split(':').map(Number); return (h||0)+((m||0)/60); };
@@ -10339,7 +10355,7 @@ window.calcShiftSalaryEdit = function(v, rawKg, ws) {
     let opFound=false, asFound=false, opSal=0, asSal=0;
     let opProdRate = 75;
     if (data.Workers) { const w = Object.values(data.Workers).find(w => String(w.name||'').trim() === opClean); if (w && w.prodRate !== undefined) opProdRate = parseFloat(w.prodRate)||0; }
-    const bonus = window.calcProdPay((rawKg||0) / 1000, opProdRate, ws);
+    let bonus = window.calcProdPay((rawKg||0) / 1000, opProdRate, ws);
     const seen = {};
     Object.values(data.Timesheet||{}).forEach(t => {
         if (t.isPayout || t.date !== d) return;
@@ -10347,7 +10363,7 @@ window.calcShiftSalaryEdit = function(v, rawKg, ws) {
         let wS = getDec(t.start), wE = getDec(t.end); if (wE < wS) wE += 24;
         const hrs = Math.max(0, Math.min(wsE, wE) - Math.max(wsS, wS) - window.shiftLunch(n, d, v.timeStart, v.__id));
         const hRate = parseFloat(t.hourlyRate) || (parseFloat(t.rate||0) / (parseFloat(t.hours)||8));
-        if (!opFound && opClean && opClean !== '-' && n === opClean && seen[n] === 1) { opSal = hrs*hRate + bonus; opFound = true; }
+        if (!opFound && opClean && opClean !== '-' && n === opClean && seen[n] === 1) { bonus = window.calcProdPayPart((rawKg||0) / 1000, opProdRate, ws, hrs, parseFloat(t.hours)||0); opSal = hrs*hRate + bonus; opFound = true; }
         if (!asFound && asClean && asClean !== '-' && n === baseAs && seen[n] === targetAsCount) { asSal = hrs*hRate; asFound = true; }
     });
     if (!opFound && opClean && opClean !== '-' && data.Workers) {
