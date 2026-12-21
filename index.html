@@ -5958,13 +5958,13 @@ window.saveTimesheetBatch = function() {
     });
 
     ['Krup_Report', 'ZSHM_Report', 'Vibro_Report'].forEach(dbName => {
-        if (data[dbName]) Object.values(data[dbName]).forEach(kr => {
+        if (data[dbName]) Object.entries(data[dbName]).forEach(([krId, kr]) => {
             if (kr.date && kr.date.startsWith(d)) {
                 let rawWeight = 0;
                 if (kr.rawBase && kr.rawBase.w) rawWeight += (parseFloat(kr.rawBase.w) || 0);
                 if (kr.rawAdd) kr.rawAdd.forEach(a => rawWeight += (parseFloat(a.w) || 0));
                 
-                const _kh = window.reportHrs(kr); [kr.operator, kr.assistant].forEach(pp => { if (pp) { (krupHrByPersonDb[pp] = krupHrByPersonDb[pp] || {})[dbName] = ((krupHrByPersonDb[pp] || {})[dbName] || 0) + _kh; } });
+                [kr.operator, kr.assistant].forEach(pp => { if (pp) { const _kh = window.reportHrs(kr, pp, krId); (krupHrByPersonDb[pp] = krupHrByPersonDb[pp] || {})[dbName] = ((krupHrByPersonDb[pp] || {})[dbName] || 0) + _kh; } });
                 if (kr.operator) { krupKgByPerson[kr.operator] = (krupKgByPerson[kr.operator] || 0) + rawWeight; (krupKgByPersonDb[kr.operator] = krupKgByPersonDb[kr.operator] || {})[dbName] = ((krupKgByPersonDb[kr.operator] || {})[dbName] || 0) + rawWeight; }
                 if (kr.assistant) { krupKgByPerson[kr.assistant] = (krupKgByPerson[kr.assistant] || 0) + rawWeight; (krupKgByPersonDb[kr.assistant] = krupKgByPersonDb[kr.assistant] || {})[dbName] = ((krupKgByPersonDb[kr.assistant] || {})[dbName] || 0) + rawWeight; }
             }
@@ -6415,11 +6415,10 @@ window.cmpBuild=function(doPrint){
   const normD=d=>{if(!d)return '1970-01-01';d=String(d);if(d.includes('T'))d=d.split('T')[0];if(d.includes('.')){const p=d.split('.');if(p.length===3)return p[2]+'-'+p[1]+'-'+p[0];}return d;};
   const kg={},kh={};
   ['Krup_Report','ZSHM_Report','Vibro_Report'].forEach(dbN=>{
-    Object.values(data[dbN]||{}).forEach(kr=>{
+    Object.entries(data[dbN]||{}).forEach(([krId,kr])=>{
       const d=normD(kr.date);if(d<f||d>t)return;
       let w=0;if(kr.rawBase&&kr.rawBase.w)w+=parseFloat(kr.rawBase.w)||0;if(kr.rawAdd)kr.rawAdd.forEach(a=>w+=parseFloat(a.w)||0);
-      const _h=window.reportHrs(kr);
-      [kr.operator,kr.assistant].forEach(p=>{if(!p)return;const k=d+'|'+p;kg[k]=kg[k]||{};kg[k][dbN]=(kg[k][dbN]||0)+w;kh[k]=kh[k]||{};kh[k][dbN]=(kh[k][dbN]||0)+_h;});
+      [kr.operator,kr.assistant].forEach(p=>{if(!p)return;const k=d+'|'+p;kg[k]=kg[k]||{};kg[k][dbN]=(kg[k][dbN]||0)+w;kh[k]=kh[k]||{};kh[k][dbN]=(kh[k][dbN]||0)+window.reportHrs(kr,p,krId);});
     });
   });
   const byW={},byD={};let any=false;
@@ -10345,7 +10344,7 @@ window.calcProdPayPart=function(tons,rate,ws,machH,dayH){
     if(p.on && r>0) return t*1000*window.progRate(t/ratio,ws);
     return t*r;
 };
-window.reportHrs=function(kr){const g=x=>{const [h,m]=String(x||'').split(':').map(Number);return (h||0)+((m||0)/60);};if(!kr||!kr.timeStart||!kr.timeEnd)return 0;let h=g(kr.timeEnd)-g(kr.timeStart);if(h<0)h+=24;if(h>5)h-=0.5;return Math.max(0,h);};
+window.reportHrs=function(kr,name,id){const g=x=>{const [h,m]=String(x||'').split(':').map(Number);return (h||0)+((m||0)/60);};if(!kr||!kr.timeStart||!kr.timeEnd)return 0;let h=g(kr.timeEnd)-g(kr.timeStart);if(h<0)h+=24;return Math.max(0,h-window.shiftLunch(String(name||'').replace(/\s*2$/,''),kr.date,kr.timeStart,id));};
 /* После сохранения табеля: обновить зарплату/себестоимость в карточках производства за этот день (часы дня теперь известны) */
 window.resyncDayReports=async function(d){
     d=String(d||'').split('T')[0]; if(!d) return;
