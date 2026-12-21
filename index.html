@@ -2950,7 +2950,14 @@ window.viewIncomingInvoice=function(id){
         h+=`<tr><td colspan="2" style="text-align:right;border:none;font-weight:bold;padding-right:5px"><span style="float:left; font-weight:normal;">Загальна вага: ${totalLoadWeightKG} кг</span>Разом:</td><td style="text-align:center;border:2px solid #000;font-weight:bold">${tw}</td><td style="border:none"></td><td style="text-align:right;border:none;font-weight:bold;padding-right:5px">Всього:</td><td style="text-align:center;border:2px solid #000;font-weight:bold">${totalSum>0?totalSum.toFixed(2):'-'}</td></tr>`;
     }
     
-    h+=`</tbody></table><div style="display:flex;justify-content:space-between;margin-top:20px;font-size:12px"><div>Відвантажив: _____________</div><div>Прийняв: _____________</div></div></div>
+    let costBox='';
+    if(v.type==='RAW'&&v.items&&(parseFloat(v.dopCost)>0||v.items.some(it=>parseFloat(it.costPrice)>0))){
+        const u=v.unload;
+        costBox='<div style="margin-top:10px;border:2px solid #059669;border-radius:8px;padding:6px 8px;background:#ecfdf5;font-size:12px"><div style="font-size:10px;font-weight:900;color:#047857;text-transform:uppercase;margin-bottom:3px">Цена на складе с учётом выгрузки</div>'
+        +v.items.filter(it=>parseFloat(it.costPrice)>0).map(it=>'<div style="display:flex;justify-content:space-between;gap:6px;font-weight:900"><span>'+esc(String(it.n).replace(/\s\[.*?\](.*)?$/,''))+'</span><span style="white-space:nowrap;color:#047857">'+parseFloat(it.costPrice).toFixed(2)+' ₴/кг</span></div>').join('')
+        +'<div style="font-size:11px;color:#334155;margin-top:4px">Доп. расходы на выгрузку: <b>'+(parseFloat(v.dopCost)||0).toFixed(2)+' ₴</b>'+(u?'<br>в т.ч. '+esc(u.name)+', '+esc(u.from)+'–'+esc(u.to)+' ('+(+u.hours).toFixed(2)+' ч): работа '+(+u.wage).toFixed(2)+' + свет '+(+u.el).toFixed(2)+' = '+(+u.cost).toFixed(2)+' ₴':'')+'</div></div>';
+    }
+    h+=`</tbody></table><div style="display:flex;justify-content:space-between;margin-top:20px;font-size:12px"><div>Відвантажив: _____________</div><div>Прийняв: _____________</div></div></div>${costBox}
     <div style="display:flex;gap:5px;margin-top:15px;flex-wrap:wrap;">
         <button class="btn-main" onclick="editIncoming('${id}')" style="margin:0;background:#ca8a04;flex:1">✏️ ИЗМЕНИТЬ</button>
         <button class="btn-main" onclick="downloadAsFile('Приход_${id}')" style="margin:0;background:#2563eb;flex:1">💾 СКАЧАТЬ</button>
@@ -4600,7 +4607,7 @@ window.previewRaw = async function() {
 
     h += `<div style="display:grid;grid-template-columns:1fr 1.3fr 1.3fr;gap:5px;margin-top:10px"><button class="btn-main" onclick="backToRawBuilder()" style="background:#64748b;margin:0">⬅ НАЗАД</button><button class="btn-main" onclick="sRawInc()" style="margin:0">СОХРАНИТЬ</button><button class="btn-main" onclick="printIncDraft('raw')" style="background:#0f172a;margin:0">🖨 ПЕЧАТЬ</button></div>`;
     
-    window.tempRawData = { d, s, nm, itms, dop, pt, tsNoVat, tsVat, tsTotal, vatRate };
+    window.tempRawData = { d, s, nm, itms, dop, pt, tsNoVat, tsVat, tsTotal, vatRate, unl: (unl && unl.cost > 0) ? { name: unl.name, from: gID('rUnA').value, to: gID('rUnB').value, hours: unl.hours, rate: unl.rate, kw: unl.kw, pp: unl.pp, wage: unl.wage, el: unl.el, cost: unl.cost, manual: dopManual } : null };
     gID('rawBuilder').style.display = 'none';
     gID('rawPreview').innerHTML = h;
     gID('rawPreview').style.display = 'block';
@@ -4622,6 +4629,7 @@ async function sRawInc(){
             type: 'RAW',
             payType: d.pt || 'cash',
             dopCost: d.dop || 0,
+            unload: d.unl || null,
             ts: ts,
             totalSum: d.tsTotal || 0,
             items: d.itms.map(x => {
