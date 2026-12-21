@@ -267,6 +267,10 @@ body.dark-theme .toast-msg {
       await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
       await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
       var html=pv.innerHTML,wmm=210,hmm=297,m=8;
+      var pcss='';
+      try{for(var si=0;si<document.styleSheets.length;si++){var rl;try{rl=document.styleSheets[si].cssRules;}catch(e){continue;}
+        for(var ri=0;ri<rl.length;ri++){var rr=rl[ri];if(rr.type===4&&/print/.test(rr.media.mediaText)){for(var qi=0;qi<rr.cssRules.length;qi++){if(rr.cssRules[qi].type===1&&!/body\s*>/.test(rr.cssRules[qi].selectorText))pcss+=rr.cssRules[qi].cssText+'\n';}}}}}catch(e){}
+      var pst=document.createElement('style');pst.id='iosPrintCss';pst.textContent=pcss+'#iosPrintBox{display:flex!important}';document.head.appendChild(pst);
       var pg=html.match(/@page\s*\{([^}]*)\}/);
       if(pg){
         var sz=(pg[1].match(/size:\s*([^;}]+)/)||[])[1]||'';
@@ -279,7 +283,8 @@ body.dark-theme .toast-msg {
         if(mg)m=parseFloat(mg[1])||0;
       }
       var W=Math.round(wmm*PX),mpx=Math.round(m*PX);
-      pv.style.cssText='display:block;position:fixed;left:0;top:0;width:'+W+'px;height:auto;overflow:visible;padding:0 '+mpx+'px;box-sizing:border-box;background:#fff;color:#000;z-index:9999;margin:0';
+      pv.style.cssText='';
+      [['display','block'],['position','fixed'],['left','0'],['top','0'],['width',W+'px'],['height','auto'],['overflow','visible'],['padding','0 '+mpx+'px'],['box-sizing','border-box'],['background','#fff'],['z-index','9999'],['margin','0']].forEach(function(p){pv.style.setProperty(p[0],p[1],'important');});
       await new Promise(function(r){setTimeout(r,150);});
       var total=pv.scrollHeight,top0=pv.getBoundingClientRect().top;
       var ys=[0,total];
@@ -308,7 +313,7 @@ body.dark-theme .toast-msg {
       show('<div style="font-weight:900;font-size:16px;margin-bottom:4px">Файл готов</div><div style="font-size:12px;color:#64748b;margin-bottom:12px">Страниц: '+pages+'. Нажми кнопку и выбери в меню «Напечатать».</div><button onclick="_iosSharePrint()" style="width:100%;padding:14px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:900;font-size:15px;margin-bottom:8px">🖨️ ПЕЧАТЬ</button><button onclick="_iosClosePrint()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#e2e8f0;color:#334155;font-weight:900;font-size:14px">ЗАКРЫТЬ</button>');
     }catch(e){
       show('<div style="font-weight:900;color:#dc2626;margin-bottom:8px">Не получилось подготовить печать</div><div style="font-size:12px;color:#475569;margin-bottom:12px">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</div><button onclick="_iosClosePrint()" style="width:100%;padding:12px;border:0;border-radius:12px;background:#e2e8f0;font-weight:900">ЗАКРЫТЬ</button>');
-    }finally{pv.style.cssText=saved;}
+    }finally{pv.style.cssText=saved;var ps=document.getElementById('iosPrintCss');if(ps)ps.remove();}
   };
 })();
 </script>
