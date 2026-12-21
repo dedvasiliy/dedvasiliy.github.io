@@ -2950,14 +2950,7 @@ window.viewIncomingInvoice=function(id){
         h+=`<tr><td colspan="2" style="text-align:right;border:none;font-weight:bold;padding-right:5px"><span style="float:left; font-weight:normal;">Загальна вага: ${totalLoadWeightKG} кг</span>Разом:</td><td style="text-align:center;border:2px solid #000;font-weight:bold">${tw}</td><td style="border:none"></td><td style="text-align:right;border:none;font-weight:bold;padding-right:5px">Всього:</td><td style="text-align:center;border:2px solid #000;font-weight:bold">${totalSum>0?totalSum.toFixed(2):'-'}</td></tr>`;
     }
     
-    let costBox='';
-    if(v.type==='RAW'&&v.items&&(parseFloat(v.dopCost)>0||v.items.some(it=>parseFloat(it.costPrice)>0))){
-        const u=v.unload;
-        costBox='<div style="margin-top:10px;border:2px solid #059669;border-radius:8px;padding:6px 8px;background:#ecfdf5;font-size:12px"><div style="font-size:10px;font-weight:900;color:#047857;text-transform:uppercase;margin-bottom:3px">Цена на складе с учётом выгрузки</div>'
-        +v.items.filter(it=>parseFloat(it.costPrice)>0).map(it=>'<div style="display:flex;justify-content:space-between;gap:6px;font-weight:900"><span>'+esc(String(it.n).replace(/\s\[.*?\](.*)?$/,''))+'</span><span style="white-space:nowrap;color:#047857">'+parseFloat(it.costPrice).toFixed(2)+' ₴/кг</span></div>').join('')
-        +'<div style="font-size:11px;color:#334155;margin-top:4px">Доп. расходы на выгрузку: <b>'+(parseFloat(v.dopCost)||0).toFixed(2)+' ₴</b>'+(u?'<br>в т.ч. '+esc(u.name)+', '+esc(u.from)+'–'+esc(u.to)+' ('+(+u.hours).toFixed(2)+' ч): работа '+(+u.wage).toFixed(2)+' + свет '+(+u.el).toFixed(2)+' = '+(+u.cost).toFixed(2)+' ₴':'')+'</div></div>';
-    }
-    h+=`</tbody></table><div style="display:flex;justify-content:space-between;margin-top:20px;font-size:12px"><div>Відвантажив: _____________</div><div>Прийняв: _____________</div></div></div>${costBox}
+    h+=`</tbody></table><div style="display:flex;justify-content:space-between;margin-top:20px;font-size:12px"><div>Відвантажив: _____________</div><div>Прийняв: _____________</div></div></div>
     <div style="display:flex;gap:5px;margin-top:15px;flex-wrap:wrap;">
         <button class="btn-main" onclick="editIncoming('${id}')" style="margin:0;background:#ca8a04;flex:1">✏️ ИЗМЕНИТЬ</button>
         <button class="btn-main" onclick="downloadAsFile('Приход_${id}')" style="margin:0;background:#2563eb;flex:1">💾 СКАЧАТЬ</button>
@@ -4650,7 +4643,7 @@ async function sRawInc(){
         d.itms.forEach(x=>{
             let noteStr = 'Приход сырья';
             if (x.costPrice > 0) {
-                noteStr = `Приход сырья (себест. ${parseFloat(x.costPrice).toFixed(2)} грн/кг)`;
+                noteStr = `Приход сырья (себест. ${parseFloat(x.costPrice).toFixed(2)} грн/кг${(d.dop||0)>0?', с выгрузкой':''})`;
             }
             u['/Stock_Raw/'+db.child('Stock_Raw').push().key]={
                 name: x.n,
