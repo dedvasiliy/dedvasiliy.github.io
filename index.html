@@ -6103,6 +6103,7 @@ window.execTimesheetBatch = async function() {
     
     try {
         if(Object.keys(u).length > 0) await db.update(u);
+        try { await window.resyncDayReports(data.d); } catch(e2) { console.warn('resync', e2); }
         localStorage.setItem('activeCrew', JSON.stringify(activeCrew));
         hideLoad();
         closeModal();
@@ -10345,6 +10346,31 @@ window.calcProdPayPart=function(tons,rate,ws,machH,dayH){
     return t*r;
 };
 window.reportHrs=function(kr){const g=x=>{const [h,m]=String(x||'').split(':').map(Number);return (h||0)+((m||0)/60);};if(!kr||!kr.timeStart||!kr.timeEnd)return 0;let h=g(kr.timeEnd)-g(kr.timeStart);if(h<0)h+=24;if(h>5)h-=0.5;return Math.max(0,h);};
+/* После сохранения табеля: обновить зарплату/себестоимость в карточках производства за этот день (часы дня теперь известны) */
+window.resyncDayReports=async function(d){
+    d=String(d||'').split('T')[0]; if(!d) return;
+    await new Promise(r=>setTimeout(r,400));
+    const u={}; const oldPrompt=window.prompt; let asked=false; window.prompt=function(){asked=true;return '0';};
+    try{
+        for(const dbN of ['Krup_Report','ZSHM_Report','Vibro_Report']){
+            for(const [id,kr] of Object.entries(data[dbN]||{})){
+                if(!kr||String(kr.date||'').split('T')[0]!==d) continue;
+                const oSal=parseFloat(kr.salCost), oTot=parseFloat(kr.totalCost);
+                if(!(oTot>0)||isNaN(oSal)) continue;
+                let rawW=(kr.rawBase?(parseFloat(kr.rawBase.w)||0):0); (kr.rawAdd||[]).forEach(a=>rawW+=parseFloat(a.w)||0);
+                asked=false; const v=Object.assign({},kr,{__id:id});
+                const r=window.calcShiftSalaryEdit(v,rawW,dbN);
+                if(asked||!r.found) continue;
+                const nSal=Math.round(r.sal*100)/100; if(Math.abs(nSal-oSal)<0.01) continue;
+                const nTot=Math.round((oTot+nSal-oSal)*100)/100, k=nTot/oTot, ocp=parseFloat(kr.costPerKg)||0, ncp=Math.round(ocp*k*100)/100;
+                u['/'+dbN+'/'+id+'/salCost']=nSal; u['/'+dbN+'/'+id+'/totalCost']=nTot; u['/'+dbN+'/'+id+'/costPerKg']=ncp;
+                const snap=await db.child('ArchIncoming').orderByChild('fLink').equalTo(id).once('value'); const recs=snap.val()||{};
+                Object.entries(recs).forEach(([key,rec])=>{ if(Array.isArray(rec.items)) u['/ArchIncoming/'+key+'/items']=rec.items.map(it=>Object.assign({},it,{p:ncp})); });
+            }
+        }
+    } finally { window.prompt=oldPrompt; }
+    if(Object.keys(u).length) await db.update(u);
+};
 window.calcShiftSalaryEdit = function(v, rawKg, ws) {
     // Пересчет зарплаты смены при редактировании (та же логика, что при создании смены)
     const getDec = t => { const [h,m]=String(t||'00:00').split(':').map(Number); return (h||0)+((m||0)/60); };
