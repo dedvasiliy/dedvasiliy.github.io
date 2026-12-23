@@ -5776,9 +5776,11 @@ function checkSmart(id){const s=gID('s_'+id),i=gID('i_'+id);if(!s||!i)return;if(
 function getSmartVal(id){const s=gID('s_'+id),i=gID('i_'+id);if(!s)return'';return s.style.display==='none'?(i?i.value:''):s.value}
 window.calcAvgPrice = function(itemName, category) {
     let curStock = 0;
+    const _nn = (x) => String(x == null ? '' : x).toLowerCase().replace(/[.\s]+/g, ' ').trim();
+    const _isPk = ['Пленка', 'Пакеты', 'Этикетка', 'Скотч', 'Скотч 360 грамм', 'Термо лента', 'Стрейч пленка', 'Гофротара', 'Мешки', 'Нитки'].includes(category);
     if (data[category]) {
         Object.values(data[category]).forEach(v => { 
-            if (v.name === itemName) curStock += (parseFloat(v.amount) || 0); 
+            if (v.name === itemName || (_isPk && _nn(v.name) === _nn(itemName))) curStock += (parseFloat(v.amount) || 0); 
         });
     }
     if (curStock <= 0.01) return 0; 
@@ -5805,7 +5807,7 @@ window.calcAvgPrice = function(itemName, category) {
         });
     }
     if (isPack && data.ArchPackIn) {
-        const cleanName = (str) => str ? str.trim().toLowerCase() : '';
+        const cleanName = (str) => str ? String(str).toLowerCase().replace(/[.\s]+/g, ' ').trim() : '';
         const cleanItemName = cleanName(itemName);
 
         Object.values(data.ArchPackIn).forEach(inv => {
