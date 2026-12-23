@@ -2541,7 +2541,7 @@ function rGen(c){
     }
 }
 
-window.printFas=function(){const defM=new Date().toISOString().substring(0,7);const m=prompt('За какой месяц печатать? (ГГГГ-ММ)\nОставьте пустым для печати за все время:',defM);if(m===null)return;const d=data['Фасовка']||{},r=[];Object.entries(d).forEach(([id,v])=>{const dt=v.date.split('T')[0];if(!m||dt.startsWith(m))r.push({...v,id,_date:dt});});r.sort((a,b)=>{if(a._date!==b._date)return new Date(b._date).getTime() - new Date(a._date).getTime();return b.id.localeCompare(a.id);});let h=`<h3 style="text-align:center; font-family:sans-serif; margin-bottom:10px;">ИСТОРИЯ ФАСОВКИ ${m?'за '+m:''}</h3><div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; font-family:sans-serif; font-size:9px;">`;r.forEach(v=>{const dt=v.date.split('T')[0].split('-').reverse().join('.');const mName=v.filmName||(v.outputItems&&v.outputItems[0]?v.outputItems[0].name:'-');let rRaw='';if(v.items)v.items.forEach(x=>rRaw+=`<div style="display:flex;justify-content:space-between;border-bottom:1px dotted #ccc"><span>${esc(x.name)}</span><b>${x.amount}кг</b></div>`);let rOut='';let pk=0;if(v.outputItems)v.outputItems.forEach(x=>{rOut+=`<div style="display:flex;justify-content:space-between;border-bottom:1px dotted #ccc"><span>${esc(x.name)}</span><b>${x.count}шт</b></div>`;pk+=x.count;});const vt=v.vzial?String(v.vzial).split('+').reduce((a,b)=>a+parseFloat(b)||0,0):0;let fU=Math.abs(vt-(v.ostatok||0));h+=`<div style="border:1px solid #000; border-radius:6px; padding:4px; page-break-inside:avoid; box-sizing:border-box;"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #000;margin-bottom:2px;padding-bottom:2px;"><b>${dt}</b><b style="color:#000">${esc(mName)}</b></div><div style="color:#444;margin-top:2px;"><i>Сырье:</i></div>${rRaw}<div style="color:#444;margin-top:2px;"><i>Готовая продукция:</i></div>${rOut}<div style="color:#444;margin-top:2px;"><i>Расход упаковки:</i></div><div style="display:flex;justify-content:space-between;border-bottom:1px dotted #ccc"><span>Пленка:</span><b>${fU.toFixed(2)}кг</b></div><div style="display:flex;justify-content:space-between"><span>Пакеты:</span><b>~${Math.round(pk/parseFloat(autoSet.packK1))}шт</b></div></div>`;});h+=`</div>`;gID('print-view').innerHTML=h;window.print();};
+window.printFas=function(){const defM=new Date().toISOString().substring(0,7);const m=prompt('За какой месяц печатать? (ГГГГ-ММ)\nОставьте пустым для печати за все время:',defM);if(m===null)return;const d=data['Фасовка']||{},r=[];Object.entries(d).forEach(([id,v])=>{const dt=v.date.split('T')[0];if(!m||dt.startsWith(m))r.push({...v,id,_date:dt});});r.sort((a,b)=>{if(a._date!==b._date)return new Date(b._date).getTime() - new Date(a._date).getTime();return b.id.localeCompare(a.id);});let h=`<h3 style="text-align:center; font-family:sans-serif; margin-bottom:10px;">ИСТОРИЯ ФАСОВКИ ${m?'за '+m:''}</h3><div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px; font-family:sans-serif; font-size:9px;">`;r.forEach(v=>{const dt=v.date.split('T')[0].split('-').reverse().join('.');const mName=v.filmName||(v.outputItems&&v.outputItems[0]?v.outputItems[0].name:'-');let rRaw='';if(v.items)v.items.forEach(x=>rRaw+=`<div style="display:flex;justify-content:space-between;border-bottom:1px dotted #ccc"><span>${esc(x.name)}</span><b>${x.amount}кг</b></div>`);let rOut='';let pk=0;if(v.outputItems)v.outputItems.forEach(x=>{rOut+=`<div style="display:flex;justify-content:space-between;border-bottom:1px dotted #ccc"><span>${esc(x.name)}</span><b>${x.count}шт</b></div>`;pk+=x.count;});const vt=v.vzial?String(v.vzial).split('+').reduce((a,b)=>a+parseFloat(String(b).replace(',','.'))||0,0):0;let fU=Math.abs(vt-(v.ostatok||0));h+=`<div style="border:1px solid #000; border-radius:6px; padding:4px; page-break-inside:avoid; box-sizing:border-box;"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #000;margin-bottom:2px;padding-bottom:2px;"><b>${dt}</b><b style="color:#000">${esc(mName)}</b></div><div style="color:#444;margin-top:2px;"><i>Сырье:</i></div>${rRaw}<div style="color:#444;margin-top:2px;"><i>Готовая продукция:</i></div>${rOut}<div style="color:#444;margin-top:2px;"><i>Расход упаковки:</i></div><div style="display:flex;justify-content:space-between;border-bottom:1px dotted #ccc"><span>Пленка:</span><b>${fU.toFixed(2)}кг</b></div><div style="display:flex;justify-content:space-between"><span>Пакеты:</span><b>~${Math.round(pk/parseFloat(autoSet.packK1))}шт</b></div></div>`;});h+=`</div>`;gID('print-view').innerHTML=h;window.print();};
 
 function rFas(c){
     const d=data['Фасовка']||{},l=Object.entries(d).map(([id,v])=>({...v,id,_date:v.date.split('T')[0]})).sort((a,b)=>{if(a._date!==b._date)return new Date(b._date).getTime() - new Date(a._date).getTime();return b.id.localeCompare(a.id);});
@@ -2602,7 +2602,7 @@ function rFas(c){
         
         let packs=0;
         if(v.outputItems&&v.outputItems.length>0){const k=v.outputItems[0].name===autoSet.packK2Name?parseFloat(autoSet.packK2):parseFloat(autoSet.packK1);packs=Math.round(pk/k);}
-        const vt=v.vzial?String(v.vzial).split('+').reduce((a,b)=>a+parseFloat(b)||0,0):0;
+        const vt=v.vzial?String(v.vzial).split('+').reduce((a,b)=>a+parseFloat(String(b).replace(',','.'))||0,0):0;
         let filmUsed=Math.abs(vt-(v.ostatok||0));
         
         let costHtml='';
@@ -4075,7 +4075,7 @@ m.innerHTML=`<div id="shipBuilder"><div style="background:#f8fafc;padding:5px;bo
 
      else if(t==='fas'){
       h.innerText='ФАСОВКА СМЕНА';
-      m.innerHTML=`<div class="fas-card"><span class="fas-lbl">ДАТА</span><input type="date" id="fD" class="fas-inp" value="${d}"></div><div class="z-head">СЫРЬЕ</div><div id="fasRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px" onclick="addFasRow()">+ ДОБАВИТЬ СЫРЬЕ</button><div class="z-head">ГОТОВАЯ ПРОДУКЦИЯ</div><div id="fasOutRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p)" onclick="addFasOutRow()">+ ДОБАВИТЬ ПРОДУКЦИЮ</button><div class="z-head">ПЛЕНКА</div><div class="fas-card fas-film-row"><div><span class="fas-lbl">ВЗЯЛИ (5+5)</span><input type="text" id="fVz" class="fas-inp" placeholder="кг" oninput="calcFilm()"></div><div><span class="fas-lbl">ОСТАТОК</span><input type="number" id="fOs" class="fas-inp" placeholder="кг" oninput="calcFilm()"></div><div><span class="fas-lbl">РАСХОД</span><input type="text" id="fUsed" class="fas-inp" placeholder="0 кг" readonly style="background:#e2e8f0;font-weight:900;color:var(--p)"></div></div><div class="z-head">ДОП. РАБОТНИК (ПОМОЩЬ)</div><div id="fasHelpRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px" onclick="addFasHelper()">+ ДОБАВИТЬ РАБОТНИКА</button><button class="btn-main" onclick="previewFas()">СОХРАНИТЬ СМЕНУ</button>`;
+      m.innerHTML=`<div class="fas-card"><span class="fas-lbl">ДАТА</span><input type="date" id="fD" class="fas-inp" value="${d}"></div><div class="z-head">СЫРЬЕ</div><div id="fasRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px" onclick="addFasRow()">+ ДОБАВИТЬ СЫРЬЕ</button><div class="z-head">ГОТОВАЯ ПРОДУКЦИЯ</div><div id="fasOutRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p)" onclick="addFasOutRow()">+ ДОБАВИТЬ ПРОДУКЦИЮ</button><div class="z-head">ПЛЕНКА</div><div class="fas-card fas-film-row"><div><span class="fas-lbl">ВЗЯЛИ (5+5)</span><input type="text" id="fVz" class="fas-inp" placeholder="кг" oninput="calcFilm()"></div><div><span class="fas-lbl">ОСТАТОК</span><input type="text" inputmode="decimal" id="fOs" class="fas-inp" placeholder="кг" oninput="calcFilm()"></div><div><span class="fas-lbl">РАСХОД</span><input type="text" id="fUsed" class="fas-inp" placeholder="0 кг" readonly style="background:#e2e8f0;font-weight:900;color:var(--p)"></div></div><div class="z-head">ДОП. РАБОТНИК (ПОМОЩЬ)</div><div id="fasHelpRows"></div><button class="btn-main" style="background:#fff;color:var(--p);border:1px dashed var(--p);margin-bottom:10px" onclick="addFasHelper()">+ ДОБАВИТЬ РАБОТНИКА</button><button class="btn-main" onclick="previewFas()">СОХРАНИТЬ СМЕНУ</button>`;
       setTimeout(()=>{addFasRow();addFasOutRow()},100);
      }
      else if(t==='workshop'){
@@ -4920,7 +4920,7 @@ async function sCorr(){
 
     async function renameItem(oldN,cat){const newN=prompt("Новое название:",oldN);if(!newN||newN===oldN)return;if(!confirm(`Переименовать "${oldN}" -> "${newN}"?`))return;const u={},d=data[cat]||{};Object.entries(d).forEach(([k,v])=>{if(v.name===oldN)u[`/${cat}/${k}/name`]=newN});if(Object.keys(u).length){await db.update(u);closeModal();alert('ОК')}else alert('Не найдено')}
     async function delItemBatch(nm,cat){if(!confirm(`УДАЛИТЬ ВСЮ ИСТОРИЮ "${nm}"? ЭТО НЕОБРАТИМО!`))return;if(prompt('Введите DELETE')!=='DELETE')return;const u={},d=data[cat]||{};Object.entries(d).forEach(([k,v])=>{if(v.name===nm)u[`/${cat}/${k}`]=null});if(Object.keys(u).length){await db.update(u);closeModal();alert('Удалено')}else alert('Не найдено')}
-    window.calcFilm=function(){const vz=gID('fVz').value.split('+').reduce((a,b)=>a+parseFloat(b)||0,0);const os=parseFloat(gID('fOs').value)||0;const u=Math.max(0,vz-os);gID('fUsed').value=u.toFixed(2)+' кг';};
+    window.calcFilm=function(){const vz=gID('fVz').value.split('+').reduce((a,b)=>a+parseFloat(String(b).replace(',','.'))||0,0);const os=parseFloat(String(gID('fOs').value).replace(',','.'))||0;const u=Math.max(0,vz-os);gID('fUsed').value=u.toFixed(2)+' кг';};
     window.addFasRow=function(){const i=Date.now()+Math.random().toString().slice(2,7);gID('fasRows').insertAdjacentHTML('beforeend',`<div class="fas-row" id="fr_${i}"><select id="fs_${i}" class="fas-inp" onchange="updFasRawList('${i}')"><option value="WeightStock">Покупная</option><option value="Stock_DV">ДВ вес</option></select><select id="fn_${i}" class="fas-inp"><option value="">Выберите...</option></select><input type="number" id="fq_${i}" class="fas-inp" placeholder="кг"><button onclick="this.parentElement.remove()" style="background:red;color:white;border:none;border-radius:6px;height:32px;font-weight:900">✕</button></div>`);setTimeout(()=>updFasRawList(i),50);};
     window.rawBatchSort=function(a,b){const pr=n=>{const m=String(n).match(/^(.*?)\s*\[(.*?)\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})\]\s*$/);if(!m)return{b:String(n),s:'',d:''};let y=m[5];if(y.length===2)y='20'+y;return{b:m[1].trim(),s:m[2].trim(),d:y+m[4].padStart(2,'0')+m[3].padStart(2,'0')};};const x=pr(a),y=pr(b);const o={sensitivity:'base',numeric:true};return x.b.localeCompare(y.b,'ru',o)||x.s.localeCompare(y.s,'ru',o)||x.d.localeCompare(y.d)||String(a).localeCompare(String(b));};
     window.updFasRawList=function(i){const src=gID('fs_'+i).value,sel=gID('fn_'+i),m={};if(data[src])Object.values(data[src]).forEach(v=>{if(v.name)m[v.name]=(m[v.name]||0)+v.amount});let h='<option value="">Выберите...</option>';Object.keys(m).sort(window.rawBatchSort).forEach(k=>{if(Math.round(m[k])>0)h+=`<option value="${esc(k)}">${esc(k)} [${Math.round(m[k])} кг]</option>`;});sel.innerHTML=h;};
@@ -5007,8 +5007,8 @@ window.previewFas=function(){
     });
 
     const vzEl=gID('fVz'), osEl=gID('fOs');
-    const vz=vzEl?vzEl.value:'0', os=osEl?(parseFloat(osEl.value)||0):0;
-    const vt=vz.split('+').reduce((a,b)=>a+parseFloat(b)||0,0);
+    const vz=vzEl?vzEl.value:'0', os=osEl?(parseFloat(String(osEl.value).replace(',','.'))||0):0;
+    const vt=vz.split('+').reduce((a,b)=>a+parseFloat(String(b).replace(',','.'))||0,0);
     const fU=Math.max(0,vt-os);
     
     let mN=out[0].n;if(mN==='Арнаутка 1 1/0.9'||mN==='Арнаутка 2 1/0.9')mN='Арнаутка 1/0.9';
@@ -7934,7 +7934,7 @@ window.renderAdvancedAnalytics = function(container) {
                 const fName = v.filmName;
                 let usedFilm = 0;
                 if (v.vzial !== undefined) {
-                    const vz = String(v.vzial).split('+').reduce((a,b)=>a+parseFloat(b)||0,0);
+                    const vz = String(v.vzial).split('+').reduce((a,b)=>a+parseFloat(String(b).replace(',','.'))||0,0);
                     const os = parseFloat(v.ostatok)||0;
                     usedFilm = Math.max(0, vz - os);
                 }
@@ -9676,7 +9676,7 @@ window.updateFasData = function() {
     d.items.forEach((it, i) => { let el = gID(`efRaw_${i}`); if(el) it.amount = parseFloat(el.value)||0; });
     d.outputItems.forEach((it, i) => { let el = gID(`efOut_${i}`); if(el) it.count = parseInt(el.value)||0; });
     d.vzial = gID('efVz').value;
-    d.ostatok = parseFloat(gID('efOst').value)||0;
+    d.ostatok = parseFloat(String(gID('efOst').value).replace(',','.'))||0;
 };
 
 window.renderEditFas = function() {
@@ -9707,7 +9707,7 @@ window.renderEditFas = function() {
     h += `<div class="z-head" style="margin-top:10px">ПЛЕНКА (${esc(d.filmName || '')})</div>
     <div class="grid-2">
         <div><span class="lbl-small">ВЗЯЛ</span><input type="text" class="fas-inp" id="efVz" value="${d.vzial||''}" oninput="updateFasData()"></div>
-        <div><span class="lbl-small">ОСТАТОК</span><input type="number" class="fas-inp" id="efOst" value="${d.ostatok||0}" oninput="updateFasData()"></div>
+        <div><span class="lbl-small">ОСТАТОК</span><input type="text" inputmode="decimal" class="fas-inp" id="efOst" value="${d.ostatok||0}" oninput="updateFasData()"></div>
     </div>
     
     <div style="font-size:10px;color:#64748b;text-align:center;margin-top:10px;line-height:1.2">
@@ -9829,7 +9829,7 @@ window.saveEditFas = async function() {
         u[`/Фасовка/${id}/vzial`] = newV.vzial;
         u[`/Фасовка/${id}/ostatok`] = newV.ostatok;
 
-        const getVz = (vStr) => String(vStr||'0').split('+').reduce((a,b)=>a+parseFloat(b)||0,0);
+        const getVz = (vStr) => String(vStr||'0').split('+').reduce((a,b)=>a+parseFloat(String(b).replace(',','.'))||0,0);
         let stockDiffs = {}; 
 
         orig.items.forEach(it => {
